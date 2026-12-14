@@ -49,11 +49,13 @@ class ImageMagick extends EngineBase {
       'default' => NULL,
       'group' => 1,
     ),
+    // Group 2 options are operators on the image just read, so they follow
+    // the source. ImageMagick 7 refuses -flatten before an image is read.
     array(
       'name' => 'flatten',
       'mode' => Shell::SHELL_ARG_BOOL_SGL,
       'default' => NULL,
-      'group' => 1,
+      'group' => 2,
     ),
     array(
       'name' => 'define',
@@ -72,7 +74,8 @@ class ImageMagick extends EngineBase {
       $this->shell(array(
         $this->cmd,
         Shell::argOptions($this->cmd_options, $this->configuration, 1),
-        $source,
+        $this->getSourceArgument($source, FALSE),
+        Shell::argOptions($this->cmd_options, $this->configuration, 2),
         "$imagePath/page.$ext",
       ));
 
@@ -106,17 +109,52 @@ class ImageMagick extends EngineBase {
     $multipage = array(
       'pdf',
     );
-    if (in_array($this->conversion[0], $multipage)) {
-      if (!in_array($this->conversion[1], $multipage)) {
-        $source .= '[0]';
-      }
-    }
+    $first_page = in_array($this->conversion[0], $multipage)
+      && !in_array($this->conversion[1], $multipage);
     return array(
       $this->cmd,
       Shell::argOptions($this->cmd_options, $this->configuration, 1),
-      $source,
+      $this->getSourceArgument($source, $first_page),
+      Shell::argOptions($this->cmd_options, $this->configuration, 2),
       $destination,
     );
+  }
+
+  /**
+   * Names the source for ImageMagick.
+   *
+   * A PDF source is read through the PDF coder by name, so a file of another
+   * type with a .pdf extension is refused instead of being read by whichever
+   * coder its first bytes suggest.
+   *
+   * @param string $source
+   *   The path of the source file.
+   * @param bool $first_page
+   *   Whether to read only the first page.
+   *
+   * @return string
+   *   The source argument.
+   */
+  protected function getSourceArgument($source, $first_page) {
+    if ($this->conversion[0] === 'pdf') {
+      $source = "pdf:$source";
+    }
+    if ($first_page) {
+      $source .= '[0]';
+    }
+    return $source;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * ImageMagick can exit with an error yet leave an empty file behind, and
+   * can exit with an error on a PDF it still renders, so the output alone
+   * decides: a destination file with nothing in it is a failure.
+   */
+  protected function isConverted($path) {
+    clearstatcache(TRUE, $path);
+    return is_file($path) && filesize($path) > 0;
   }
 
   protected function getHelpInstallation($os, $os_version) {

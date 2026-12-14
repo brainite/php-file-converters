@@ -95,7 +95,10 @@ abstract class EngineBase {
       }
 
       // Throw an exception if the destination was not created.
-      if (!is_file($d_path)) {
+      if (!$this->isConverted($d_path)) {
+        if (is_file($d_path)) {
+          unlink($d_path);
+        }
         throw new \ErrorException($output);
       }
 
@@ -113,6 +116,19 @@ abstract class EngineBase {
 
       return $this;
     }
+  }
+
+  /**
+   * Says whether a conversion wrote its output.
+   *
+   * @param string $path
+   *   The path the engine's command wrote to.
+   *
+   * @return bool
+   *   TRUE when the output exists.
+   */
+  protected function isConverted($path) {
+    return is_file($path);
   }
 
   public function convertString($source, &$destination) {
