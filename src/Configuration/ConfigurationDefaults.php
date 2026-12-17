@@ -17,14 +17,6 @@ class ConfigurationDefaults extends ConfigurationBase {
 
   public function __construct(&$settings) {
     $settings = array_replace([
-      // Ubuntu 12.04 LTS:
-      //   /tmp
-      //   Linux
-      //   3.2.0-57-virtual
-      // Windows 2008 R2 Standard
-      //   C:\Users\USERNA~1\AppData\Local\Temp\3\
-      //   Windows NT
-      //   6.1
       'temp_dir' => sys_get_temp_dir() . '/fileconverter',
       'operating_system' => php_uname('s'),
       'operating_system_version' => php_uname('r'),
@@ -36,14 +28,13 @@ class ConfigurationDefaults extends ConfigurationBase {
     }
 
     // Attempt to get better OS information.
-    // lsb_release is available on Ubun
+    // On Linux, name the distribution and its release from os-release: ID,
+    // capitalized as engines match it, and VERSION_ID. Both are empty where
+    // the file is missing or does not name them.
     if ($settings['operating_system'] === 'Linux') {
-      $lsb = trim((string) `which lsb_release`);
-      if ($lsb !== '') {
-        $lsb = escapeshellarg($lsb);
-        $settings['operating_system'] = trim((string) `$lsb           -is`);
-        $settings['operating_system_version'] = trim((string) `$lsb           -rs`);
-      }
+      $release = is_readable('/etc/os-release') ? parse_ini_file('/etc/os-release') : FALSE;
+      $settings['operating_system'] = ucfirst($release['ID'] ?? '');
+      $settings['operating_system_version'] = $release['VERSION_ID'] ?? '';
     }
     elseif ($settings['operating_system'] === 'Windows NT') {
       // Differentiate based on 32/64-bit but NOT based on build number.

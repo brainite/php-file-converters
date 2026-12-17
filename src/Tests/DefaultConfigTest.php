@@ -26,6 +26,19 @@ class DefaultConfigTest extends \PHPUnit\Framework\TestCase {
     $this->assertEquals(json_encode($test), json_encode($expected));
   }
 
+  /**
+   * Names a Linux distribution and release from /etc/os-release.
+   */
+  public function testLinuxReleaseFromOsRelease() {
+    if (php_uname('s') !== 'Linux' || !is_readable('/etc/os-release')) {
+      $this->markTestSkipped('Needs Linux with /etc/os-release.');
+    }
+    $release = parse_ini_file('/etc/os-release');
+    $settings = \FileConverter\FileConverter::factory()->getSettings();
+    $this->assertSame(ucfirst($release['ID'] ?? ''), $settings['operating_system']);
+    $this->assertSame($release['VERSION_ID'] ?? '', $settings['operating_system_version']);
+  }
+
   public static function getConfigurationDefaults() {
     return [
       [
