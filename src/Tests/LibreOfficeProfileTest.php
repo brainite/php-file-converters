@@ -63,6 +63,49 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
+   * A conversion that fails still removes its profile.
+   *
+   * Needs no LibreOffice: the command is replaced by one that writes nothing,
+   * which convertFile() reports as a failed conversion.
+   */
+  public function testFailedConversionRemovesItsProfile() {
+    mkdir($this->dir . '/libreoffice-template/user', 0700, TRUE);
+    $source = $this->dir . '/muffins.txt';
+    file_put_contents($source, "Blueberry muffins, a dozen to a tray.\n");
+    foreach (array('/bin/false', '/bin/true') as $command) {
+      $engine = $this->engine();
+      $this->setCommand($engine, $command);
+      try {
+        $engine->convertFile($source, $this->dir . '/muffins.pdf');
+        $this->fail("$command wrote no PDF, so the conversion fails.");
+      }
+      catch (\ErrorException $e) {
+        // Expected.
+      }
+      $this->assertSame(array(), glob($this->dir . '/libreoffice-profile-*') ?: array(), "The profile is removed after $command fails.");
+    }
+  }
+
+  /**
+   * A profile left by a killed process is removed once it is a day old.
+   */
+  public function testStaleProfilesAreRemoved() {
+    mkdir($this->dir . '/libreoffice-template/user', 0700, TRUE);
+    mkdir($this->dir . '/libreoffice-profile-stale', 0700);
+    touch($this->dir . '/libreoffice-profile-stale', time() - 2 * 86400);
+    mkdir($this->dir . '/libreoffice-profile-recent', 0700);
+    $engine = $this->engine();
+    $this->setCommand($engine, '/usr/bin/soffice');
+
+    $destination = NULL;
+    $engine->getConvertFileShell($this->dir . '/scones.txt', $destination);
+    $engine->removeProfiles();
+
+    $this->assertDirectoryDoesNotExist($this->dir . '/libreoffice-profile-stale');
+    $this->assertDirectoryExists($this->dir . '/libreoffice-profile-recent', 'A profile that may still be in use is kept.');
+  }
+
+  /**
    * Two conversions started at once in two processes both write their PDF.
    */
   public function testConcurrentConversionsBothSucceed() {

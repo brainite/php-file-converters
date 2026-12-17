@@ -50,7 +50,8 @@ class LibreOffice extends EngineBase {
    * Builds the conversion command, run in a profile of the conversion's own.
    *
    * Creates the profile directory and records it, so convertFile() removes it
-   * once the command has run.
+   * once the command has run. A caller that runs the command some other way
+   * removes it with removeProfiles().
    */
   public function getConvertFileShell($source, &$destination) {
     // Build the --convert-to value, appending an explicit filter name when the
@@ -61,6 +62,7 @@ class LibreOffice extends EngineBase {
     }
 
     // Copy the template profile into a directory used by this conversion only.
+    $this->removeStaleProfiles();
     $template = $this->getTemplateProfile($convertTo);
     $profile = $this->createProfileDirectory('libreoffice-profile-');
     $this->profiles[] = $profile;
@@ -176,6 +178,7 @@ class LibreOffice extends EngineBase {
    *   The -env:UserInstallation argument, with the path as a file URL.
    */
   protected function getProfileArgument($dir) {
+    $dir = realpath($dir) ?: $dir;
     $path = implode('/', array_map('rawurlencode', explode('/', $dir)));
     return '-env:UserInstallation=file://' . $path;
   }
@@ -228,9 +231,27 @@ class LibreOffice extends EngineBase {
   }
 
   /**
+   * Removes profile directories a killed or crashed process left behind.
+   *
+   * A conversion removes its own profile when it returns, but a process that
+   * is killed while LibreOffice runs never does. A directory older than a day
+   * belongs to no conversion still running.
+   */
+  protected function removeStaleProfiles() {
+    $stale = time() - 86400;
+    foreach (array('libreoffice-profile-*', 'libreoffice-template-*') as $pattern) {
+      foreach (glob($this->settings['temp_dir'] . '/' . $pattern, GLOB_ONLYDIR) ?: array() as $dir) {
+        if (@filemtime($dir) < $stale) {
+          $this->removeDirectory($dir);
+        }
+      }
+    }
+  }
+
+  /**
    * Removes the profile directories recorded for the conversion.
    */
-  protected function removeProfiles() {
+  public function removeProfiles() {
     foreach ($this->profiles as $profile) {
       $this->removeDirectory($profile);
     }
