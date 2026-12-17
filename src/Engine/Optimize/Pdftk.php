@@ -45,7 +45,7 @@ class Pdftk extends EngineBase {
     }
 
     // pdftk source.pdf dump_data | sed 's/Value: .*/Value:/' > empty.txt
-    $this->shell(array(
+    $this->shell([
       $this->cmd,
       $source,
       'dump_data',
@@ -53,13 +53,13 @@ class Pdftk extends EngineBase {
       Shell::arg(" grep -va '^(pdftk Warning|Bookmark(Begin|Title|Level|Page))' | ", Shell::SHELL_SAFE),
       Shell::arg(" sed 's/Value: .*/Value:/' > ", Shell::SHELL_SAFE),
       $empty,
-    ));
+    ]);
 
     // Determine whether InfoKey exists.
     $infoKey = preg_match("@(?:^|\n)InfoKey:@s", file_get_contents($empty));
     if ($infoKey || $remove_meta) {
       // pdftk source.pdf update_info empty.txt output destination.pdf flatten compress
-      $cmd = array(
+      $cmd = [
         $this->cmd,
         $source,
         'update_info',
@@ -68,7 +68,7 @@ class Pdftk extends EngineBase {
         '-',
         'flatten',
         ($remove_meta ? 'uncompress' : 'compress'),
-      );
+      ];
       if (isset($this->configuration['remove-id'])
         && $this->configuration['remove-id']) {
         // /ID [<e8c87bb7a19df73c042da3b2a01dc7ff> <e8c87bb7a19df73c042da3b2a01dc7ff>]
@@ -100,7 +100,7 @@ class Pdftk extends EngineBase {
         }
 
         // Load the object def
-        $def = array();
+        $def = [];
         while (!feof($fp)) {
           $line = fgets($fp);
           if (preg_match('@^/(.*?) (.*)$@', $line, $arr)) {
@@ -153,7 +153,7 @@ class Pdftk extends EngineBase {
       }
       fclose($fp);
       fclose($fout);
-      $this->shell(array(
+      $this->shell([
         $this->cmd,
         $temp,
         'update_info',
@@ -162,7 +162,7 @@ class Pdftk extends EngineBase {
         $destination,
         'flatten',
         'compress',
-      ));
+      ]);
       unlink($temp);
       if ($cleaned !== $destination) {
         unlink($cleaned);
@@ -177,9 +177,9 @@ class Pdftk extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'PdfTk',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';

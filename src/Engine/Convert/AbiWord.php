@@ -16,18 +16,18 @@ class AbiWord extends EngineBase {
   protected $cmd_source_safe = FALSE;
 
   public function getConvertFileShell($source, &$destination) {
-    return array(
+    return [
       $this->cmd,
       Shell::arg('to', Shell::SHELL_ARG_BASIC_DBL, $destination),
       $source
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'AbiWord',
       'url' => 'http://www.abisource.com/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
@@ -39,9 +39,9 @@ class AbiWord extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'abiword' => $this->shell($this->cmd . ' --version'),
-    );
+    ];
     return $info;
   }
 

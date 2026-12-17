@@ -40,7 +40,7 @@ class Shell {
   }
 
   static public function argOptions($options, $configuration, $group_id = NULL) {
-    $relevant = array();
+    $relevant = [];
     foreach ($options as $option) {
       if (isset($configuration[$option['name']])) {
         $option['value'] = $configuration[$option['name']];
@@ -62,7 +62,7 @@ class Shell {
   private $argument = NULL;
   private $mode = NULL;
   private $value = NULL;
-  private $conf = array();
+  private $conf = [];
   public function __construct($arg, $mode, $value = NULL, $conf = NULL) {
     $this->argument = $arg;
     $this->mode = $mode;
@@ -87,10 +87,10 @@ class Shell {
         $ret = '';
         if (isset($this->value)) {
           $sub_conf = isset($this->conf['each']) ? $this->conf['each']
-            : array(
+            : [
               'mode' => NULL,
               'delimiter' => NULL,
-            );
+            ];
           $sub_type = $sub_conf['mode'];
           foreach ((array) $this->value as $part) {
             $sub = Shell::arg($this->argument, $sub_type, $part, $sub_conf);

@@ -5,53 +5,53 @@ use FileConverter\Engine\EngineBase;
 use HtmLawed\HtmLawed as hl;
 
 class HtmLawed extends EngineBase {
-  protected $cmd_options = array(
-    array(
+  protected $cmd_options = [
+    [
       'name' => 'abs_url',
       'description' => 'Make URLs absolute or relative',
-      'examples' => array(
+      'examples' => [
         '-1' => 'make relative',
         '0' => 'no action',
         '1' => 'make absolute',
-      ),
+      ],
       'default' => 0,
-    ),
-    array(
+    ],
+    [
       'name' => 'and_mark',
       'description' => 'Mark \'&\' characters in the original input',
       'default' => NULL,
-    ),
-    array(
+    ],
+    [
       'name' => 'balance',
       'description' => 'Balance tags for well-formedness and proper nesting',
-      'examples' => array(
+      'examples' => [
         '0' => 'No',
         '1' => 'Yes',
-      ),
+      ],
       'default' => 1,
-    ),
-    array(
+    ],
+    [
       'name' => 'base_url',
       'description' => 'Base URL value that needs to be set if abs_url is not 0.',
-      'examples' => array(
+      'examples' => [
         'http://example.com/' => '',
-      ),
+      ],
       'default' => NULL,
-    ),
-    array(
+    ],
+    [
       'name' => 'clean_ms_char',
       'description' => 'Replace discouraged characters introduced by Microsoft Word, etc.',
-      'examples' => array(
+      'examples' => [
         '0' => 'no',
         '1' => 'yes',
         '2' => 'yes, but replace special single & double quotes with ordinary ones',
-      ),
+      ],
       'default' => 0,
-    ),
-    array(
+    ],
+    [
       'name' => 'keep_bad',
       'description' => "Neutralize bad tags by converting '<' and '>' to entities, or remove them",
-      'examples' => array(
+      'examples' => [
         '0' => 'remove',
         '1' => 'neutralize both tags and element content',
         '2' => 'remove tags but neutralize element content',
@@ -59,41 +59,41 @@ class HtmLawed extends EngineBase {
         '4' => 'like 2 but remove if text (pcdata) is invalid in parent element',
         '5' => 'like 3 but line-breaks, tabs and spaces are left',
         '6' => 'like 4 but line-breaks, tabs and spaces are left',
-      ),
+      ],
       'default' => 6,
-    ),
-    array(
+    ],
+    [
       'name' => 'comment',
       'description' => 'Handling of HTML comments',
-      'examples' => array(
+      'examples' => [
         '0' => 'don\'t consider comments as markup and proceed as if plain text',
         '1' => 'remove',
         '2' => "allow, but neutralize any '<', '>', and '&' inside by converting to named entities",
         '3' => 'allow',
-      ),
+      ],
       'default' => 3,
-    ),
-    array(
+    ],
+    [
       'name' => 'elements',
       'description' => 'Allowed HTML elements',
-      'examples' => array(
+      'examples' => [
         '* -center -dir -font -isindex -menu -s -strike -u' => '',
         'applet, embed, iframe, object, script' => '',
-      ),
+      ],
       'default' => 'a, abbr, acronym, address, applet, area, b, bdo, big, blockquote, br, button, caption, center, cite, code, col, colgroup, dd, del, dfn, dir, div, dl, dt, em, embed, fieldset, font, form, h1, h2, h3, h4, h5, h6, hr, i, iframe, img, input, ins, isindex, kbd, label, legend, li, map, menu, noscript, object, ol, optgroup, option, p, param, pre, q, rb, rbc, rp, rt, rtc, ruby, s, samp, script, select, small, span, strike, strong, sub, sup, table, tbody, td, textarea, tfoot, th, thead, tr, tt, u, ul, var',
-    ),
-    array(
+    ],
+    [
       'name' => 'tidy',
       'description' => 'Beautify or compact HTML code',
-      'examples' => array(
+      'examples' => [
         '-1' => 'compact',
         '0' => 'no',
         '1' => 'yes',
         '3s2n' => '3 spaces, 2 lines',
         '3t2rn' => '3 tabs, 2 returns/lines',
-      ),
+      ],
       'default' => 1,
-    ),
+    ],
   //     array(
   //       'name' => '',
   //       'description' => '',
@@ -104,7 +104,7 @@ class HtmLawed extends EngineBase {
   //       ),
   //       'default' => NULL,
   //     ),
-  );
+  ];
   /*
    * '*' default
    * '^' different default when htmLawed is used in the Kses-compatible mode (see section:- #2.6),
@@ -228,7 +228,7 @@ class HtmLawed extends EngineBase {
 
   public function convertString($source, &$destination) {
     $spec = '';
-    $conf = array();
+    $conf = [];
     foreach ($this->cmd_options as $c) {
       if (isset($this->configuration[$c['name']])) {
         $conf[$c['name']] = $this->configuration[$c['name']];
@@ -243,19 +243,19 @@ class HtmLawed extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'htmLawed',
       'url' => 'http://www.bioinformatics.org/phplabware/internal_utilities/htmLawed/',
       'description' => 'FileConverter uses a fork maintained at https://github.com/wittiws/HTMLawed',
-    );
+    ];
     return $help;
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'php' => phpversion(),
       'htmlawed' => hl::hl_version(),
-    );
+    ];
     return $info;
   }
 

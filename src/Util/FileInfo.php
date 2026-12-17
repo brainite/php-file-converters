@@ -16,14 +16,14 @@ class FileInfo {
    * determines which extension is preferred.
    * @var array
    */
-  static public $preferred = array(
+  static public $preferred = [
     'jpg',
-  );
+  ];
   /**
    * Map file extensions to content types.
    * @var array
    */
-  static public $types = array(
+  static public $types = [
     '' => 'application/octet-stream',
     '323' => 'text/h323',
     'acx' => 'application/internet-property-stream',
@@ -235,13 +235,13 @@ class FileInfo {
     'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'xltm' => 'application/vnd.ms-excel.template.macroEnabled.12',
     'xltx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.template',
-  );
+  ];
 
   static public function detectNormalExtension($path) {
     // Since FILEINFO_EXTENSION is not available until php7.2.0, convert type to extension.
-    $type = array(
+    $type = [
       self::detectContentType($path),
-    );
+    ];
     $extensions = array_intersect(self::$types, $type);
     if (sizeof($extensions) > 1) {
       $extensions = array_keys($extensions);

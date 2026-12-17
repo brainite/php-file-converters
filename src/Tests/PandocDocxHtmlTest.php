@@ -70,10 +70,12 @@ class PandocDocxHtmlTest extends \PHPUnit\Framework\TestCase {
     $this->assertEquals(1, preg_match('@<td[^>]*>Beta</td>\s*<td[^>]*>Member</td>@', $html), $html);
 
     // The image is written under <extract-media>/media/ and referenced there.
+    // Pandoc wraps long lines, so a long media path can put src on the line
+    // after <img.
     $images = glob($media . '/media/*');
     $this->assertCount(1, $images);
     $this->assertEquals(file_get_contents(__DIR__ . '/Resources/docx-html.png'), file_get_contents($images[0]));
-    $this->assertEquals(1, preg_match('@<img src="' . preg_quote($images[0], '@') . '"@', $html), $html);
+    $this->assertEquals(1, preg_match('@<img\s+src="' . preg_quote($images[0], '@') . '"@', $html), $html);
   }
 
   protected function removeDirectory($dir) {

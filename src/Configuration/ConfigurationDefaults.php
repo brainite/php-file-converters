@@ -15,35 +15,48 @@ class ConfigurationDefaults extends ConfigurationBase {
     return $this->converters;
   }
 
+  /**
+   * Names a Linux distribution and its release from an os-release file.
+   *
+   * @param string $path
+   *   The os-release file to read, normally /etc/os-release.
+   *
+   * @return array
+   *   'operating_system' is the file's ID, capitalized as engines match it
+   *   ('Ubuntu', 'Debian'), and 'operating_system_version' its VERSION_ID.
+   *   Each is empty where the file is missing, cannot be read or parsed, or
+   *   does not name it.
+   */
+  public static function readOsRelease($path) {
+    // Raw mode reads shell-style values that the normal INI grammar rejects,
+    // such as an unquoted parenthesis, and leaves them unconverted. A file
+    // that still cannot be read or parsed yields empty values, not a warning.
+    $release = @parse_ini_file($path, FALSE, INI_SCANNER_RAW) ?: [];
+    $value = function ($key) use ($release) {
+      // Raw mode strips double quotes but keeps single quotes.
+      return preg_replace("@^'(.*)'$@s", '$1', trim((string) ($release[$key] ?? '')));
+    };
+    return [
+      'operating_system' => ucfirst($value('ID')),
+      'operating_system_version' => $value('VERSION_ID'),
+    ];
+  }
+
   public function __construct(&$settings) {
-    $settings = array_replace(array(
-      // Ubuntu 12.04 LTS:
-      //   /tmp
-      //   Linux
-      //   3.2.0-57-virtual
-      // Windows 2008 R2 Standard
-      //   C:\Users\USERNA~1\AppData\Local\Temp\3\
-      //   Windows NT
-      //   6.1
+    $settings = array_replace([
       'temp_dir' => sys_get_temp_dir() . '/fileconverter',
       'operating_system' => php_uname('s'),
       'operating_system_version' => php_uname('r'),
       // Override the default $PATH environmental variable.
       'env_path' => NULL,
-    ), (array) $settings);
+    ], (array) $settings);
     if (!is_dir($settings['temp_dir'])) {
       @mkdir($settings['temp_dir'], 0755, TRUE);
     }
 
     // Attempt to get better OS information.
-    // lsb_release is available on Ubun
     if ($settings['operating_system'] === 'Linux') {
-      $lsb = trim((string) `which lsb_release`);
-      if ($lsb !== '') {
-        $lsb = escapeshellarg($lsb);
-        $settings['operating_system'] = trim((string) `$lsb           -is`);
-        $settings['operating_system_version'] = trim((string) `$lsb           -rs`);
-      }
+      $settings = array_replace($settings, self::readOsRelease('/etc/os-release'));
     }
     elseif ($settings['operating_system'] === 'Windows NT') {
       // Differentiate based on 32/64-bit but NOT based on build number.
@@ -51,235 +64,239 @@ class ConfigurationDefaults extends ConfigurationBase {
         $settings['operating_system'] = preg_replace('@\s@s', '', $arr[2]);
         $settings['operating_system_version'] = preg_replace('@\s@s', '', $arr[3]
           . php_uname('m'));
-        $settings['operating_system_version'] = strtr($settings['operating_system_version'], array(
+        $settings['operating_system_version'] = strtr($settings['operating_system_version'], [
           'Edition' => '',
           'ServicePack' => 'SP',
-        ));
+        ]);
       }
     }
 
     // Configure default converter paths.
     // This does NOT mean that the converters are available.
-    $this->converters = array(
-      'doc->txt' => array(
-        'catdoc:default' => array(
+    $this->converters = [
+      'doc->txt' => [
+        'catdoc:default' => [
           '#engine' => 'Convert\\Catdoc',
-        ),
-      ),
-      'html->eml' => array(
-        'nativearchive:default' => array(
+        ],
+      ],
+      'html->eml' => [
+        'nativearchive:default' => [
           '#engine' => 'Convert\\NativeArchive',
-        ),
-      ),
-      'msg->eml' => array(
-        'msgconvert:default' => array(
+        ],
+      ],
+      'msg->eml' => [
+        'msgconvert:default' => [
           '#engine' => 'Convert\\MsgConvert',
-        ),
-      ),
-      'html->pdf' => array(
-        'htmldoc:default' => array(
+        ],
+      ],
+      'html->pdf' => [
+        'htmldoc:default' => [
           '#engine' => 'Convert\\Htmldoc',
-        ),
-        'wkhtmltopdf:default' => array(
+        ],
+        'wkhtmltopdf:default' => [
           '#engine' => 'Convert\\WkHtmlToPdf',
-        ),
-        'weasyprint:default' => array(
+        ],
+        'weasyprint:default' => [
           '#engine' => 'Convert\\WeasyPrint',
-        ),
-        'xhtml2pdf:default' => array(
+        ],
+        'xhtml2pdf:default' => [
           '#engine' => 'Convert\\Xhtml2Pdf',
-        ),
-        'mpdf:default' => array(
+        ],
+        'mpdf:default' => [
           '#engine' => 'Convert\\Mpdf',
-        ),
-        'html->ps->pdf' => array(
+        ],
+        'html->ps->pdf' => [
           '#engine' => 'Chain',
           'chain' => 'html->ps->pdf',
-        ),
-      ),
-      'html->(pdf|jpg)' => array(
-        'phantomjs:default' => array(
+        ],
+      ],
+      'html->(pdf|jpg)' => [
+        'phantomjs:default' => [
           '#engine' => 'Convert\\PhantomJs',
-        ),
-      ),
-      'wiki->html' => array(
-        'wikiwym:default' => array(
+        ],
+      ],
+      'wiki->html' => [
+        'wikiwym:default' => [
           '#engine' => 'Convert\\Wikiwym',
           'code-block-lang' => 'php',
-        ),
-      ),
-      'wiki->md' => array(
-        'googlecode->github' => array(
+        ],
+      ],
+      'wiki->md' => [
+        'googlecode->github' => [
           '#engine' => 'Chain',
           'chain' => 'wiki->html->md',
-        ),
-      ),
-      '(html|markdown|textile|rst|docbook|latex)->(pdf|markdown|html|latex|context|mediawiki|textile|org|texinfo|docbook|docx|epub|mobi|asciidoc|rtf)' => array(
-        'docverter:default' => array(
+        ],
+      ],
+      '(html|markdown|textile|rst|docbook|latex)->(pdf|markdown|html|latex|context|mediawiki|textile|org|texinfo|docbook|docx|epub|mobi|asciidoc|rtf)' => [
+        'docverter:default' => [
           '#engine' => 'Convert\\Docverter',
-        ),
-      ),
-      '(html|txt|md|rst|dbk|textile|opml|tex|wiki)->(pdf|html|docx|odt|dbk|md|txt|opml|rtf|epub|epub3|fb2|man)' => array(
-        'pandoc:default' => array(
+        ],
+      ],
+      '(html|txt|md|rst|dbk|textile|opml|tex|wiki)->(pdf|html|docx|odt|dbk|md|txt|opml|rtf|epub|epub3|fb2|man)' => [
+        'pandoc:default' => [
           '#engine' => 'Convert\\Pandoc',
-        ),
-      ),
-      'docx->html' => array(
-        'pandoc:default' => array(
+        ],
+      ],
+      'docx->html' => [
+        'pandoc:default' => [
           '#engine' => 'Convert\\Pandoc',
           'from' => 'docx',
           'to' => 'html5',
           // Word's Heading 1 becomes <h2>, leaving <h1> to the page title.
           'shift-heading-level-by' => 1,
-        ),
-      ),
-      '(jpg|png|gif|svg|tiff|wmf)->(jpg|png|gif|svg|tiff|wmf)' => array(
-        'imagemagick:default' => array(
+        ],
+      ],
+      '(jpg|png|gif|svg|tiff|wmf)->(jpg|png|gif|svg|tiff|wmf)' => [
+        'imagemagick:default' => [
           '#engine' => 'Convert\\ImageMagick',
-        ),
-      ),
-      'pdf->(jpg|png)' => array(
-        'imagemagick:default' => array(
+        ],
+      ],
+      'pdf->(jpg|png)' => [
+        'imagemagick:default' => [
           '#engine' => 'Convert\\ImageMagick',
           "colorspace" => "sRGB",
           "flatten" => 1,
           "define" => 'pdf:use-cropbox=true',
-        ),
-      ),
-      'pdf->(zip/jpg|directory/jpg)' => array(
-        'imagemagick:default' => array(
+          // Seconds before a render Ghostscript hangs on is stopped. The
+          // routes to every page set none, since a long PDF can take any time;
+          // a caller sets one there.
+          'timeout' => 120,
+        ],
+      ],
+      'pdf->(zip/jpg|directory/jpg)' => [
+        'imagemagick:default' => [
           '#engine' => 'Convert\\ImageMagick',
           "colorspace" => "sRGB",
           // Double-resolution output
           'density' => '144',
-        ),
-      ),
-      'pdf->(zip/png|directory/png)' => array(
-        'imagemagick:default' => array(
+        ],
+      ],
+      'pdf->(zip/png|directory/png)' => [
+        'imagemagick:default' => [
           '#engine' => 'Convert\\ImageMagick',
           "colorspace" => "sRGB",
           // Supersampling with double-resolution output
           'density' => '288',
           'resize' => '50%',
-        ),
-      ),
-      'ps->pdf' => array(
-        'ghostscript:default' => array(
+        ],
+      ],
+      'ps->pdf' => [
+        'ghostscript:default' => [
           '#engine' => 'Convert\\GhostScript',
-        ),
-      ),
-      'pdf->pdf/grayscale' => array(
-        'pdfgrayscale:default' => array(
+        ],
+      ],
+      'pdf->pdf/grayscale' => [
+        'pdfgrayscale:default' => [
           '#engine' => 'Convert\\PdfGrayscale',
-        ),
-      ),
-      '(bib|doc|pdb|psw|rtf|ltx|sdw|sxw|txt|vor|html)->pdf' => array(
-        'libreoffice:default' => array(
+        ],
+      ],
+      '(bib|doc|pdb|psw|rtf|ltx|sdw|sxw|txt|vor|html)->pdf' => [
+        'libreoffice:default' => [
           '#engine' => 'Convert\\LibreOffice',
-        ),
-      ),
-      '(ppt|pptx)->pdf' => array(
-        'libreoffice:default' => array(
+        ],
+      ],
+      '(ppt|pptx)->pdf' => [
+        'libreoffice:default' => [
           '#engine' => 'Convert\\LibreOffice',
-        ),
-        'unoconv:default' => array(
+        ],
+        'unoconv:default' => [
           '#engine' => 'Convert\\Unoconv',
-        ),
-      ),
-      '(ppt|pptx)->(directory/jpg|zip/jpg)' => array(
-        'pptx->pdf->img' => array(
+        ],
+      ],
+      '(ppt|pptx)->(directory/jpg|zip/jpg)' => [
+        'pptx->pdf->img' => [
           '#engine' => 'Chain',
           'chain' => 'pptx->pdf->*',
-        ),
-      ),
-      'pptx->json' => array(
-        'nativemeta:default' => array(
+        ],
+      ],
+      'pptx->json' => [
+        'nativemeta:default' => [
           '#engine' => 'Convert\\NativeMeta',
-        ),
-      ),
-      'pptx->(directory/slideshow|zip/slideshow)' => array(
-        'nativeslideshow:schedule' => array(
+        ],
+      ],
+      'pptx->(directory/slideshow|zip/slideshow)' => [
+        'nativeslideshow:schedule' => [
           '#engine' => 'Convert\\NativeSlideshow',
           'mode' => 'schedule',
           'captions' => FALSE,
-        ),
-      ),
-      'rtf->pdf' => array(
-        'unoconv:default' => array(
+        ],
+      ],
+      'rtf->pdf' => [
+        'unoconv:default' => [
           '#engine' => 'Convert\\Unoconv',
-        ),
-        'abiword:default' => array(
+        ],
+        'abiword:default' => [
           '#engine' => 'Convert\\AbiWord',
-        ),
-        'rtf->ps->pdf' => array(
+        ],
+        'rtf->ps->pdf' => [
           '#engine' => 'Chain',
           'chain' => 'rtf->ps->pdf',
-        ),
-      ),
-      'webp->(jpg|gif|svg|tiff|wmf)' => array(
-        'webp->png->img' => array(
+        ],
+      ],
+      'webp->(jpg|gif|svg|tiff|wmf)' => [
+        'webp->png->img' => [
           '#engine' => 'Chain',
           'chain' => 'webp->png->*',
-        ),
-      ),
-      'webp->png' => array(
-        'webp:default' => array(
+        ],
+      ],
+      'webp->png' => [
+        'webp:default' => [
           '#engine' => 'Convert\\WebP',
-        ),
-      ),
-      '(jpg|gif|svg|tiff|wmf)->webp' => array(
-        'jpg->png->webp' => array(
+        ],
+      ],
+      '(jpg|gif|svg|tiff|wmf)->webp' => [
+        'jpg->png->webp' => [
           '#engine' => 'Chain',
           'chain' => '*->png->webp',
-        ),
-      ),
-      'png->webp' => array(
-        'webp:default' => array(
+        ],
+      ],
+      'png->webp' => [
+        'webp:default' => [
           '#engine' => 'Convert\\WebP',
-        ),
-      ),
-      'rtf->ps' => array(
-        'ted:default' => array(
+        ],
+      ],
+      'rtf->ps' => [
+        'ted:default' => [
           '#engine' => 'Convert\\Ted',
-        ),
-        'unrtf:default' => array(
+        ],
+        'unrtf:default' => [
           '#engine' => 'Convert\\Unrtf',
-        ),
-      ),
-      'rtf~string' => array(
-        'native:default' => array(
+        ],
+      ],
+      'rtf~string' => [
+        'native:default' => [
           '#engine' => 'ReplaceString\\ReplaceStringNative'
-        ),
-      ),
-      'txt~string' => array(
-        'native:default' => array(
+        ],
+      ],
+      'txt~string' => [
+        'native:default' => [
           '#engine' => 'ReplaceString\\ReplaceStringNative'
-        ),
-      ),
-      'html~optimize' => array(
-        'email:archive' => array(
+        ],
+      ],
+      'html~optimize' => [
+        'email:archive' => [
           "#engine" => "Optimize\\FcHtmlWord"
-        ),
-        'htmlawed:safe' => array(
+        ],
+        'htmlawed:safe' => [
           "#engine" => "Optimize\\HtmLawed",
           'comment' => '0',
           'elements' => 'a, abbr, acronym, address, area, b, bdo, big, blockquote, br, caption, center, cite, code, col, colgroup, dd, del, dfn, dir, div, dl, dt, em, font, h1, h2, h3, h4, h5, h6, hr, i, img, ins, kbd, label, legend, li, map, ol, p, pre, q, s, samp, small, span, strike, strong, sub, sup, table, tbody, td, textarea, tfoot, th, thead, tr, tt, u, ul',
           'tidy' => 1,
-        ),
-      ),
-      'jpg~optimize' => array(
-        'jpegoptim:default' => array(
+        ],
+      ],
+      'jpg~optimize' => [
+        'jpegoptim:default' => [
           '#engine' => 'Optimize\\JpegOptim',
           'quiet' => TRUE,
           'strip-all' => TRUE,
-        ),
-      ),
-      'pdf~optimize' => array(
-        'pdftk:default' => array(
+        ],
+      ],
+      'pdf~optimize' => [
+        'pdftk:default' => [
           '#engine' => 'Optimize\\Pdftk',
-        ),
-      ),
-    );
+        ],
+      ],
+    ];
     parent::__construct($settings);
   }
 

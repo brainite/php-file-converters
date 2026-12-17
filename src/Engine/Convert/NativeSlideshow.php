@@ -20,9 +20,9 @@ class NativeSlideshow extends EngineBase {
    */
   public function convertFile($source, $destination) {
     // Add default configurations
-    $this->configuration = array_replace(array(
+    $this->configuration = array_replace([
       'mode' => 'default',
-    ), (array) $this->configuration);
+    ], (array) $this->configuration);
 
     // Create a folder containing all of the images
     $imageArchive = new Archive($this);
@@ -31,10 +31,10 @@ class NativeSlideshow extends EngineBase {
       . '->directory/jpg');
 
     // Build the slideshow configuration
-    $slideshow = array(
+    $slideshow = [
       'title' => 'Slideshow',
-      'items' => array(),
-    );
+      'items' => [],
+    ];
     foreach ($this->configuration as $k => $v) {
       if ($k[0] !== '#') {
         $slideshow[$k] = $v;
@@ -51,12 +51,12 @@ class NativeSlideshow extends EngineBase {
       foreach ($slideshow['items'] as $i => &$slide) {
         if (isset($slide['notes'])) {
           // Extract settings from the slide notes.
-          $keys = array(
+          $keys = [
             '@(?<k>SLIDESHOW\.[^:]+):(?<v>[^\n]+)(?:\n|$)@s',
             '@(?<k>BEGIN):(?<v>[^\n]+)(?:\n|$)@s',
             '@(?<k>TITLE):(?<v>[^\n]+)(?:\n|$)@s',
             '@(?<k>DESCRIPTION):(?<v>[^\n]+)(?:\n|$)@s',
-          );
+          ];
           foreach ($keys as $match) {
             if (preg_match($match, $slide['notes'], $arr)) {
               if (strpos($arr['k'], 'SLIDESHOW.') === 0) {
@@ -81,10 +81,10 @@ class NativeSlideshow extends EngineBase {
       $slideshow['mode'] = 'default';
       $i = 1;
       while (is_file("$imagePath/page$i.jpg")) {
-        $slideshow['items'][] = array(
+        $slideshow['items'][] = [
           'number' => $i,
           'title' => "Slide $i",
-        );
+        ];
         ++$i;
       }
     }
@@ -111,20 +111,20 @@ class NativeSlideshow extends EngineBase {
     copy(__DIR__ . '/Resources/Slideshow/slideshow.css', $to);
 
     // Build the strtr replacements.
-    $tr = array(
+    $tr = [
       '{{ slideshow.title|escape }}' => htmlspecialchars($slideshow['title']),
       '{{ slideshow|json_encode() }}' => json_encode($slideshow),
       '{{ debug }}' => '',
-    );
+    ];
 
     // Build a debug page.
     $debug = '';
     foreach ($slideshow['items'] as $slide) {
       $row = '';
-      $img = OneLiner::wrap('img', '', TRUE, array(
+      $img = OneLiner::wrap('img', '', TRUE, [
         'src' => "img/slide{$slide[number]}.jpg",
         'style' => 'width:95%;border:1px solid #000',
-      ));
+      ]);
       $row .= OneLiner::wrap('<div class="col-sm-3">', $img);
       $details = '';
       $details .= OneLiner::wrap('strong', 'BEGIN:' . $slide['begin']);
@@ -151,15 +151,15 @@ class NativeSlideshow extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'Native Slideshow Extractor',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 16.04';
-        $help['notes'] = array(
+        $help['notes'] = [
           'composer update',
-        );
+        ];
         return $help;
     }
 

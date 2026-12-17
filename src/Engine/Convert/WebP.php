@@ -15,29 +15,29 @@ class WebP extends EngineBase {
   public function getConvertFileShell($source, &$destination) {
     if ($this->conversion[1] === 'webp') {
       $this->cmd = $this->shellWhich('cwebp');
-      return array(
+      return [
         $this->cmd,
         //         '-lossless',
         $source,
         '-o',
         $destination,
-      );
+      ];
     }
     else {
-      return array(
+      return [
         $this->cmd,
         $source,
         '-o',
         $destination,
-      );
+      ];
     }
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'WebP',
       'url' => 'https://developers.google.com/speed/webp/docs/using',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 16.04';
@@ -49,9 +49,9 @@ class WebP extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'dwebp' => $this->shell('dwebp -version'),
-    );
+    ];
     return $info;
   }
 

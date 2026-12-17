@@ -15,7 +15,7 @@ class PdfGrayscale extends EngineBase {
   public function getConvertFileShell($source, &$destination) {
     // Snippet from:
     // http://unix.stackexchange.com/questions/93959/how-to-convert-a-color-pdf-to-black-white
-    return array(
+    return [
       'gs',
       "-sOutputFile=$destination",
       "-sDEVICE=pdfwrite",
@@ -25,14 +25,14 @@ class PdfGrayscale extends EngineBase {
       "-dNOPAUSE",
       "-dBATCH",
       $source,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'GhostScript',
       'url' => 'http://www.ghostscript.com/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
@@ -46,14 +46,14 @@ class PdfGrayscale extends EngineBase {
   public function getVersionInfo() {
     $gsv = $this->shell('gs -v');
     if (preg_match('@Ghostscript ([0-9\.]+)@s', $gsv, $arr)) {
-      return array(
+      return [
         'gs' => $arr[1],
-      );
+      ];
     }
     else {
-      return array(
+      return [
         'gs' => 'UNKNOWN',
-      );
+      ];
     }
   }
 

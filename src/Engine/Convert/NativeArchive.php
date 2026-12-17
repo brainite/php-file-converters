@@ -23,9 +23,9 @@ class NativeArchive extends EngineBase {
    */
   public function convertFile($source, $destination) {
     if ($this->conversion[0] === 'html' && $this->conversion[1] === 'eml') {
-      $parts = array(
+      $parts = [
         'html' => NULL,
-      );
+      ];
 
       // Load the HTML body.
       $html = file_get_contents($source);
@@ -81,15 +81,15 @@ class NativeArchive extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'Native Archives',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 16.04';
-        $help['notes'] = array(
+        $help['notes'] = [
           'composer update',
-        );
+        ];
         return $help;
     }
 

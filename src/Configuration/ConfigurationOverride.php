@@ -17,14 +17,14 @@ class ConfigurationOverride extends ConfigurationBase {
 
   public function setConverter($convert_path = 'null -> null', $configuration = 'null:default') {
     if (is_string($configuration)) {
-      $this->converters[$convert_path] = array(
+      $this->converters[$convert_path] = [
         $configuration
-      );
+      ];
     }
     elseif (isset($configuration['#engine'])) {
-      $this->converters[$convert_path] = array(
+      $this->converters[$convert_path] = [
         $configuration,
-      );
+      ];
     }
     else {
       $this->converters[$convert_path] = $configuration;

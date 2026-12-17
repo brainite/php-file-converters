@@ -28,11 +28,11 @@ class Archive {
 
   public function __destruct() {
     if (isset($this->tempDirectory)) {
-      $this->engine->shell(array(
+      $this->engine->shell([
         'rm',
         Shell::arg('rf', Shell::SHELL_ARG_BOOL_SGL, TRUE),
         Shell::arg($this->tempDirectory, Shell::SHELL_ARG_BASIC),
-      ));
+      ]);
     }
   }
 
@@ -50,7 +50,7 @@ class Archive {
       case 'zip':
         $temp = $this->engine->getTempFile('zip');
         @unlink($temp);
-        $cmd = array(
+        $cmd = [
           'cd',
           Shell::arg($this->getTempDirectory(), Shell::SHELL_ARG_BASIC),
           Shell::arg('; ', Shell::SHELL_SAFE),
@@ -58,7 +58,7 @@ class Archive {
           Shell::arg('r', Shell::SHELL_ARG_BOOL_SGL, TRUE),
           Shell::arg($temp, Shell::SHELL_ARG_BASIC),
           Shell::arg('.', Shell::SHELL_SAFE),
-        );
+        ];
         $this->engine->shell($cmd);
         rename($temp, $destination);
         break;
@@ -73,12 +73,12 @@ class Archive {
             throw new \ErrorException("Unable to create the destination directory.");
           }
         }
-        $cmd = array(
+        $cmd = [
           $this->engine->shellWhich('rsync'),
           Shell::arg('a', Shell::SHELL_ARG_BOOL_SGL, TRUE),
           Shell::arg(rtrim($this->getTempDirectory(), '/') . '/', Shell::SHELL_ARG_BASIC),
           Shell::arg(rtrim($destination, '/') . '/', Shell::SHELL_ARG_BASIC),
-        );
+        ];
         $this->engine->shell($cmd);
         break;
 

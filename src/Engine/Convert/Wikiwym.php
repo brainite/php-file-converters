@@ -13,20 +13,20 @@ namespace FileConverter\Engine\Convert;
 use FileConverter\Util\Shell;
 class Wikiwym extends PhantomJs {
   public function getConvertFileShell($source, &$destination) {
-    $shell = array(
+    $shell = [
       $this->cmd,
       realpath(__DIR__ . '/Resources/PhantomJs-wikiwym.js'),
       $source,
       $destination,
-    );
+    ];
     return $shell;
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'phantomjs' => $this->shell($this->cmd . " --version"),
       'wikiwym' => '20140309',
-    );
+    ];
     return $info;
   }
 

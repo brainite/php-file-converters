@@ -24,14 +24,14 @@ abstract class EngineBase {
    * @var FileConverter
    */
   protected $converter = NULL;
-  protected $conversion = array(
+  protected $conversion = [
     'null',
     'null',
-  );
-  protected $settings = array();
-  protected $configuration = array();
+  ];
+  protected $settings = [];
+  protected $configuration = [];
   protected $cmd = NULL;
-  protected $cmd_options = array();
+  protected $cmd_options = [];
   protected $cmd_source_safe = FALSE;
 
   public function __construct(FileConverter &$converter, $convert_path, $settings, $configuration) {
@@ -201,9 +201,9 @@ abstract class EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    return array(
+    return [
       'title' => "Unable to confirm installation instructions for OS='$os' Ver='$os_version'",
-    );
+    ];
   }
 
   public function getTempFile($file_extension = NULL) {
@@ -218,7 +218,7 @@ abstract class EngineBase {
   }
 
   public function getVersionInfo() {
-    return array();
+    return [];
   }
 
   abstract public function isAvailable();
@@ -282,7 +282,7 @@ abstract class EngineBase {
   }
 
   public function shellWhich($command) {
-    static $cache = array();
+    static $cache = [];
     if (array_key_exists($command, $cache)) {
       return $cache[$command];
     }
@@ -320,10 +320,10 @@ abstract class EngineBase {
     // Use the which/where command to locate the binary.
     $which = preg_match('@Win@', $this->settings['operating_system']) ? 'where'
       : 'which';
-    $path = $this->shell(array(
+    $path = $this->shell([
       $which,
       $command
-    ));
+    ]);
     if (!$path || !is_file($path) || !is_executable($path)) {
       $path = NULL;
     }
