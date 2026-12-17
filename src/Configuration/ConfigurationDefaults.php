@@ -15,6 +15,33 @@ class ConfigurationDefaults extends ConfigurationBase {
     return $this->converters;
   }
 
+  /**
+   * Names a Linux distribution and its release from an os-release file.
+   *
+   * @param string $path
+   *   The os-release file to read, normally /etc/os-release.
+   *
+   * @return array
+   *   'operating_system' is the file's ID, capitalized as engines match it
+   *   ('Ubuntu', 'Debian'), and 'operating_system_version' its VERSION_ID.
+   *   Each is empty where the file is missing, cannot be read or parsed, or
+   *   does not name it.
+   */
+  public static function readOsRelease($path) {
+    // Raw mode reads shell-style values that the normal INI grammar rejects,
+    // such as an unquoted parenthesis, and leaves them unconverted. A file
+    // that still cannot be read or parsed yields empty values, not a warning.
+    $release = @parse_ini_file($path, FALSE, INI_SCANNER_RAW) ?: [];
+    $value = function ($key) use ($release) {
+      // Raw mode strips double quotes but keeps single quotes.
+      return preg_replace("@^'(.*)'$@s", '$1', trim((string) ($release[$key] ?? '')));
+    };
+    return [
+      'operating_system' => ucfirst($value('ID')),
+      'operating_system_version' => $value('VERSION_ID'),
+    ];
+  }
+
   public function __construct(&$settings) {
     $settings = array_replace([
       'temp_dir' => sys_get_temp_dir() . '/fileconverter',
@@ -28,13 +55,8 @@ class ConfigurationDefaults extends ConfigurationBase {
     }
 
     // Attempt to get better OS information.
-    // On Linux, name the distribution and its release from os-release: ID,
-    // capitalized as engines match it, and VERSION_ID. Both are empty where
-    // the file is missing or does not name them.
     if ($settings['operating_system'] === 'Linux') {
-      $release = is_readable('/etc/os-release') ? parse_ini_file('/etc/os-release') : FALSE;
-      $settings['operating_system'] = ucfirst($release['ID'] ?? '');
-      $settings['operating_system_version'] = $release['VERSION_ID'] ?? '';
+      $settings = array_replace($settings, self::readOsRelease('/etc/os-release'));
     }
     elseif ($settings['operating_system'] === 'Windows NT') {
       // Differentiate based on 32/64-bit but NOT based on build number.
