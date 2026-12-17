@@ -146,8 +146,8 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
   /**
    * A command still running at the time limit is stopped and fails.
    *
-   * It runs in a process of its own, so no earlier test has looked up
-   * `timeout` for it: the lookup itself is part of what it covers.
+   * It runs in a process of its own, so no earlier test has cached the
+   * lookup of `timeout`, which skipWithoutTimeout() requires to succeed.
    *
    * @runInSeparateProcess
    * @preserveGlobalState disabled
@@ -263,21 +263,68 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
-   * A command that finishes just inside its limit is not counted as stopped.
+   * The exit status of timeout, not the time taken, says whether it stopped.
+   *
+   * A stand-in timeout takes longer than the limit, then exits with the
+   * command's own status 0, so the conversion stands.
    *
    * @runInSeparateProcess
    * @preserveGlobalState disabled
    */
-  public function testCommandFinishingInsideTheLimitSucceeds() {
-    $this->skipWithoutTimeout();
+  public function testSlowRunThatTimeoutDidNotStopConverts() {
     $fc = FileConverter::factory(FALSE);
-    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 1], "sleep 0.9\necho done > \"\$last\"\n");
+    $this->timeoutStandIn($fc, "shift 3\nsleep 1.5\n\"\$@\"\n");
+    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 1], "echo done > \"\$last\"\n");
     $source = $this->dir . '/menu.pdf';
     file_put_contents($source, self::pdf(1));
     $destination = $this->dir . '/menu.jpg';
 
     $engine->convertFile($source, $destination);
     $this->assertStringEqualsFile($destination, "done\n");
+  }
+
+  /**
+   * A kill before the limit has passed is an ordinary failure.
+   *
+   * Status 137 also comes from a kill from elsewhere, such as the
+   * out-of-memory killer, which the message must not blame on the limit.
+   *
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testEarlyKillIsNotBlamedOnTheLimit() {
+    $fc = FileConverter::factory(FALSE);
+    $this->timeoutStandIn($fc, "echo Killed\nexit 137\n");
+    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 60], "exit 0\n");
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+
+    try {
+      $engine->convertFile($source, $this->dir . '/menu.jpg');
+      $this->fail('A killed conversion was accepted.');
+    }
+    catch (\ErrorException $e) {
+      $this->assertStringNotContainsString('did not finish within', $e->getMessage());
+      $this->assertStringContainsString('Killed', $e->getMessage());
+    }
+  }
+
+  /**
+   * A limit that cannot be applied is noted in the converter's log.
+   *
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testUnappliedLimitIsLogged() {
+    $fc = FileConverter::factory(FALSE);
+    $this->timeoutStandIn($fc, "exit 1\n", 'BusyBox v1.37.0 multi-call binary.');
+    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 1], "echo done > \"\$last\"\n");
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+
+    $engine->convertFile($source, $this->dir . '/menu.jpg');
+    $logged = array_column($fc->getLogs(), 'data', 'title');
+    $this->assertStringContainsString('runs without its 1-second limit', $logged['ImageMagick'] ?? '');
   }
 
   /**
@@ -344,14 +391,30 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    * Skips a test where coreutils `timeout` cannot be run.
    */
   protected function skipWithoutTimeout() {
-    // Ask the engine, so a test skips exactly where the engine runs with no
-    // limit, BusyBox's timeout included.
+    // Decide apart from the engine, so a broken lookup fails rather than
+    // skips, then require the engine to find the same timeout.
+    $version = PHP_OS_FAMILY === 'Windows' ? '' : (string) shell_exec('timeout --version 2>&1');
+    if (!preg_match('@\\(\\S*\\s*coreutils\\)@', $version)) {
+      $this->markTestSkipped('coreutils timeout is not installed.');
+    }
     $engines = FileConverter::factory(FALSE)->getEngines('pdf->jpg', NULL, FALSE);
     $method = new \ReflectionMethod($engines[0], 'getCoreutilsTimeout');
     $method->setAccessible(TRUE);
-    if (PHP_OS_FAMILY === 'Windows' || $method->invoke($engines[0]) === NULL) {
-      $this->markTestSkipped('coreutils timeout is not installed.');
-    }
+    $this->assertNotNull($method->invoke($engines[0]), 'The engine finds the coreutils timeout.');
+  }
+
+  /**
+   * Points the converter's timeout at a stand-in.
+   *
+   * The stand-in answers --version with the given text and otherwise runs
+   * the given body with timeout's arguments: -k, its delay, the limit, then
+   * the command.
+   */
+  protected function timeoutStandIn(FileConverter $fc, $body, $version = 'timeout (GNU coreutils) 9.7') {
+    $stub = $this->dir . '/timeout';
+    file_put_contents($stub, "#!/bin/sh\nif [ \"\$1\" = --version ]; then echo " . escapeshellarg($version) . "; exit 0; fi\n" . $body);
+    chmod($stub, 0755);
+    $fc->setSetting('alias', ['timeout' => $stub]);
   }
 
   /**

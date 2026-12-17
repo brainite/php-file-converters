@@ -218,7 +218,8 @@ class ImageMagick extends EngineBase {
     }
 
     // Capture the command's own output, then print timeout's exit status:
-    // 124 when it stopped the command, 137 when it had to kill it.
+    // 124 when it stopped the command, 137 when the command was killed.
+    $start = hrtime(TRUE);
     $output = parent::shell(array_merge(
       [$timeout, '-k', '10', (string) $seconds],
       $command,
@@ -229,7 +230,10 @@ class ImageMagick extends EngineBase {
       $status = (int) $match[1][0];
       $output = trim(substr($output, 0, $match[0][1]));
     }
-    if ($status === 124 || $status === 137) {
+    // A kill is the limit's only where the limit had passed: a kill from
+    // elsewhere, such as the out-of-memory killer, is an ordinary failure.
+    $elapsed = (hrtime(TRUE) - $start) / 1e9;
+    if ($status === 124 || ($status === 137 && $elapsed >= $seconds)) {
       $this->timedOut = TRUE;
       $output = trim("ImageMagick did not finish within $seconds seconds and was stopped.\n$output");
     }
