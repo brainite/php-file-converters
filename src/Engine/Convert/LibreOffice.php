@@ -238,12 +238,17 @@ class LibreOffice extends EngineBase {
    * belongs to no conversion still running.
    */
   protected function removeStaleProfiles() {
+    // scandir() rather than glob(), which would read brackets or wildcards in
+    // temp_dir as a pattern and match another directory.
     $stale = time() - 86400;
-    foreach (array('libreoffice-profile-*', 'libreoffice-template-*') as $pattern) {
-      foreach (glob($this->settings['temp_dir'] . '/' . $pattern, GLOB_ONLYDIR) ?: array() as $dir) {
-        if (@filemtime($dir) < $stale) {
-          $this->removeDirectory($dir);
-        }
+    $temp_dir = $this->settings['temp_dir'];
+    foreach (@scandir($temp_dir) ?: array() as $name) {
+      if (!preg_match('@^libreoffice-(profile|template)-@', $name)) {
+        continue;
+      }
+      $dir = $temp_dir . '/' . $name;
+      if (is_dir($dir) && !is_link($dir) && @filemtime($dir) < $stale) {
+        $this->removeDirectory($dir);
       }
     }
   }

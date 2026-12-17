@@ -27,6 +27,8 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
   protected function setUp(): void {
     $this->dir = sys_get_temp_dir() . '/fileconverter profile-' . uniqid();
     mkdir($this->dir, 0755, TRUE);
+    // The engine resolves symlinks in temp_dir, as a macOS temp directory has.
+    $this->dir = realpath($this->dir);
   }
 
   protected function tearDown(): void {
@@ -106,7 +108,10 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
-   * Two conversions started at once in two processes both write their PDF.
+   * Conversions started at once in separate processes all write their PDF.
+   *
+   * Two processes sharing one profile collide only some of the time, so six
+   * run together, which a shared profile fails nearly every run.
    */
   public function testConcurrentConversionsBothSucceed() {
     $this->engineOrSkip();
@@ -123,7 +128,7 @@ $engine->convertFile($argv[3], $argv[4]);
 PHP;
 
     $runs = array();
-    foreach (array('bread', 'pastry') as $name) {
+    foreach (array('bread', 'pastry', 'bagels', 'muffins', 'rolls', 'tarts') as $name) {
       $source = $this->dir . "/$name.txt";
       file_put_contents($source, "Fresh $name from the corner bakery, baked before dawn.\n");
       $log = $this->dir . "/$name.log";
@@ -140,8 +145,19 @@ PHP;
       $runs[$name] = array($process, $log);
     }
 
+    $deadline = time() + 120;
     foreach ($runs as $name => $run) {
-      $status = proc_close($run[0]);
+      // proc_get_status() reports the exit code only on the first call after
+      // the process ends, so that call's answer is the one kept.
+      while (($info = proc_get_status($run[0]))['running'] && time() < $deadline) {
+        usleep(100000);
+      }
+      if ($info['running']) {
+        proc_terminate($run[0], 9);
+        $this->fail("The $name conversion did not finish within two minutes.");
+      }
+      $status = $info['exitcode'];
+      proc_close($run[0]);
       $this->assertSame(0, $status, "The $name conversion exited cleanly: " . file_get_contents($run[1]));
       $pdf = $this->dir . "/$name.pdf";
       $this->assertFileExists($pdf, "The $name conversion wrote its PDF.");
