@@ -47,8 +47,8 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
     $engine = $this->engine();
     $this->setCommand($engine, '/usr/bin/soffice');
 
-    $profiles = array();
-    foreach (array('first', 'second') as $name) {
+    $profiles = [];
+    foreach (['first', 'second'] as $name) {
       $destination = NULL;
       $command = $this->render($engine->getConvertFileShell($this->dir . "/$name.txt", $destination));
       $this->assertStringContainsString('export HOME=' . escapeshellarg($this->dir) . ';', $command, 'HOME stays the shared temp_dir, for the font cache.');
@@ -74,7 +74,7 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
     mkdir($this->dir . '/libreoffice-template/user', 0700, TRUE);
     $source = $this->dir . '/muffins.txt';
     file_put_contents($source, "Blueberry muffins, a dozen to a tray.\n");
-    foreach (array('/bin/false', '/bin/true') as $command) {
+    foreach (['/bin/false', '/bin/true'] as $command) {
       $engine = $this->engine();
       $this->setCommand($engine, $command);
       try {
@@ -84,7 +84,7 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
       catch (\ErrorException $e) {
         // Expected.
       }
-      $this->assertSame(array(), glob($this->dir . '/libreoffice-profile-*') ?: array(), "The profile is removed after $command fails.");
+      $this->assertSame([], glob($this->dir . '/libreoffice-profile-*') ?: [], "The profile is removed after $command fails.");
     }
   }
 
@@ -126,7 +126,7 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
     symlink($this->dir . '/real', $this->dir . '/link');
     $fc = FileConverter::factory(FALSE);
     $fc->setSetting('temp_dir', $this->dir . '/link');
-    $engine = new LibreOffice($fc, 'txt->pdf', $fc->getSettings(), array());
+    $engine = new LibreOffice($fc, 'txt->pdf', $fc->getSettings(), []);
     $this->setCommand($engine, '/usr/bin/soffice');
 
     $destination = NULL;
@@ -150,35 +150,35 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
 require $argv[1];
 $fc = \FileConverter\FileConverter::factory(FALSE);
 $fc->setSetting('temp_dir', $argv[2]);
-$engine = new \FileConverter\Engine\Convert\LibreOffice($fc, 'txt->pdf', $fc->getSettings(), array());
+$engine = new \FileConverter\Engine\Convert\LibreOffice($fc, 'txt->pdf', $fc->getSettings(), []);
 if (!$engine->isAvailable()) {
   exit(2);
 }
 $engine->convertFile($argv[3], $argv[4]);
 PHP;
 
-    $runs = array();
-    foreach (array('bread', 'pastry', 'bagels', 'muffins', 'rolls', 'tarts') as $name) {
+    $runs = [];
+    foreach (['bread', 'pastry', 'bagels', 'muffins', 'rolls', 'tarts'] as $name) {
       $source = $this->dir . "/$name.txt";
       file_put_contents($source, "Fresh $name from the corner bakery, baked before dawn.\n");
       $log = $this->dir . "/$name.log";
       $process = proc_open(
-        array(PHP_BINARY, '-r', $code, $autoload, $this->dir, $source, $this->dir . "/$name.pdf"),
-        array(
-          0 => array('file', '/dev/null', 'r'),
-          1 => array('file', $log, 'w'),
-          2 => array('file', $log, 'a'),
-        ),
+        [PHP_BINARY, '-r', $code, $autoload, $this->dir, $source, $this->dir . "/$name.pdf"],
+        [
+          0 => ['file', '/dev/null', 'r'],
+          1 => ['file', $log, 'w'],
+          2 => ['file', $log, 'a'],
+        ],
         $pipes
       );
       $this->assertIsResource($process);
-      $runs[$name] = array($process, $log);
+      $runs[$name] = [$process, $log];
     }
 
     // Every process is waited for, and any still running is stopped, before
     // the first assertion, so a failure leaves no conversion writing here.
     $deadline = time() + 120;
-    $statuses = array();
+    $statuses = [];
     foreach ($runs as $name => $run) {
       // proc_get_status() reports the exit code only on the first call after
       // the process ends, so that call's answer is the one kept.
@@ -199,7 +199,7 @@ PHP;
       $this->assertFileExists($pdf, "The $name conversion wrote its PDF.");
       $this->assertStringStartsWith('%PDF', file_get_contents($pdf));
     }
-    $this->assertSame(array(), glob($this->dir . '/libreoffice-profile-*') ?: array(), 'Each profile is removed.');
+    $this->assertSame([], glob($this->dir . '/libreoffice-profile-*') ?: [], 'Each profile is removed.');
   }
 
   /**
@@ -208,8 +208,8 @@ PHP;
   public function testTemplateIsInitialisedOnce() {
     $this->engineOrSkip();
 
-    $counts = array();
-    foreach (array('rolls', 'scones') as $name) {
+    $counts = [];
+    foreach (['rolls', 'scones'] as $name) {
       $source = $this->dir . "/$name.txt";
       file_put_contents($source, "A tray of $name cools by the window.\n");
       $engine = $this->engine(TRUE);
@@ -221,10 +221,10 @@ PHP;
       }));
     }
 
-    $this->assertSame(array(2, 1), $counts, 'The first conversion initialises the template and the second does not.');
+    $this->assertSame([2, 1], $counts, 'The first conversion initialises the template and the second does not.');
     $this->assertDirectoryExists($this->dir . '/libreoffice-template/user');
-    $this->assertSame(array(), glob($this->dir . '/libreoffice-profile-*') ?: array(), 'Each profile is removed.');
-    $this->assertSame(array(), glob($this->dir . '/libreoffice-template-*') ?: array(), 'No template build is left behind.');
+    $this->assertSame([], glob($this->dir . '/libreoffice-profile-*') ?: [], 'Each profile is removed.');
+    $this->assertSame([], glob($this->dir . '/libreoffice-template-*') ?: [], 'No template build is left behind.');
   }
 
   /**
@@ -238,13 +238,13 @@ PHP;
     $fc->setSetting('temp_dir', $this->dir);
     $settings = $fc->getSettings();
     if (!$recording) {
-      return new LibreOffice($fc, 'txt->pdf', $settings, array());
+      return new LibreOffice($fc, 'txt->pdf', $settings, []);
     }
-    return new class($fc, 'txt->pdf', $settings, array()) extends LibreOffice {
-      public $commands = array();
+    return new class($fc, 'txt->pdf', $settings, []) extends LibreOffice {
+      public $commands = [];
 
       public function shell($command) {
-        $words = array();
+        $words = [];
         foreach ((array) $command as $part) {
           $words[] = $part instanceof Shell ? $part->render() : $part;
         }
@@ -279,7 +279,7 @@ PHP;
    * Renders a command built of strings and Shell parts as the shell sees it.
    */
   protected function render(array $parts) {
-    $words = array();
+    $words = [];
     foreach ($parts as $part) {
       $words[] = $part instanceof Shell ? $part->render() : escapeshellarg($part);
     }

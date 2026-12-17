@@ -30,7 +30,7 @@ class LibreOffice extends EngineBase {
    *
    * @var string[]
    */
-  protected $profiles = array();
+  protected $profiles = [];
 
   /**
    * Converts a file, then removes the profile the conversion ran in.
@@ -74,7 +74,7 @@ class LibreOffice extends EngineBase {
     // file, so conversions can share the output directory.
     $destination = str_replace('.' . $this->conversion[0], '.'
       . $this->conversion[1], $source);
-    return array(
+    return [
       $this->getHomeArgument(),
       $this->cmd,
       $this->getProfileArgument($profile),
@@ -84,7 +84,7 @@ class LibreOffice extends EngineBase {
       '--outdir',
       $this->settings['temp_dir'],
       $source
-    );
+    ];
   }
 
   /**
@@ -113,7 +113,7 @@ class LibreOffice extends EngineBase {
     $build = $this->createProfileDirectory('libreoffice-template-');
     $tmp = $this->getTempFile('txt');
     file_put_contents($tmp, "Init LibreOffice configs");
-    $this->shell(array(
+    $this->shell([
       $this->getHomeArgument(),
       $this->cmd,
       $this->getProfileArgument($build),
@@ -123,7 +123,7 @@ class LibreOffice extends EngineBase {
       '--outdir',
       $this->settings['temp_dir'],
       $tmp
-    ));
+    ]);
     @unlink($tmp);
     @unlink(str_replace('.txt', "." . $this->conversion[1], $tmp));
 
@@ -247,7 +247,7 @@ class LibreOffice extends EngineBase {
     // temp_dir as a pattern and match another directory.
     $stale = time() - 86400;
     $temp_dir = $this->settings['temp_dir'];
-    foreach (@scandir($temp_dir) ?: array() as $name) {
+    foreach (@scandir($temp_dir) ?: [] as $name) {
       if (!preg_match('@^libreoffice-(profile|template)-@', $name)) {
         continue;
       }
@@ -269,21 +269,21 @@ class LibreOffice extends EngineBase {
     foreach ($this->profiles as $profile) {
       $this->removeDirectory($profile);
     }
-    $this->profiles = array();
+    $this->profiles = [];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'LibreOffice',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
         $help['apt-get'] = 'libreoffice';
-        $help['notes'] = array(
+        $help['notes'] = [
           "/usr/bin/libreoffice is symlink to /usr/lib/libreoffice/program/soffice",
           "/usr/bin/soffice (competes with other apps) is symlink to /usr/lib/libreoffice/program/soffice",
-        );
+        ];
         return $help;
     }
 
@@ -291,23 +291,23 @@ class LibreOffice extends EngineBase {
   }
 
   public function getInfo() {
-    $info = array(
+    $info = [
       'title' => 'LibreOffice',
       'url' => 'http://www.libreoffice.org/',
-      'profile' => array(
-        'Ubuntu 12.04' => array(
+      'profile' => [
+        'Ubuntu 12.04' => [
           'os' => 'confirmed on Ubuntu 12.04',
           'apt-get' => 'libreoffice',
-          'notes' => array(
+          'notes' => [
             "/usr/bin/libreoffice is symlink to /usr/lib/libreoffice/program/soffice",
             "/usr/bin/soffice (competes with other apps) is symlink to /usr/lib/libreoffice/program/soffice",
-          ),
-        ),
-      ),
-      'version' => array(
+          ],
+        ],
+      ],
+      'version' => [
         'LibreOffice' => NULL,
-      ),
-    );
+      ],
+    ];
 
     if ($this->isAvailable()) {
       $info['version'] = $this->getVersionInfo();
@@ -317,9 +317,9 @@ class LibreOffice extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'LibreOffice' => $this->shell($this->cmd . " --version")
-    );
+    ];
     $info["LibreOffice"] = preg_replace('@LibreOffice *@si', '', $info['LibreOffice']);
     return $info;
   }
