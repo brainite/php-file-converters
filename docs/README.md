@@ -86,6 +86,10 @@ $fc->setConverter('docx->html', $configuration);
 $fc->convertFile('handbook.docx', 'handbook.html');
 ```
 
+## LibreOffice Conversions
+
+LibreOffice conversions may run concurrently, on one host or in one `temp_dir`. Each runs in a LibreOffice user profile of its own, copied from a template profile that the first conversion builds at `<temp_dir>/libreoffice-template`, and removed when the conversion ends.
+
 ## Default Configured Converters
 
 This table shows the number of converters configured by default between file extensions. This markdown is generated from the command-line:
