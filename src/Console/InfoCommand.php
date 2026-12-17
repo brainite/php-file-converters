@@ -10,13 +10,13 @@ class InfoCommand extends \Symfony\Component\Console\Command\Command {
   protected function configure() {
     $this->setName('info');
     $this->setDescription('List supported converters and extensions');
-    $this->setDefinition(array(
+    $this->setDefinition([
       new InputArgument('info_type', InputArgument::OPTIONAL, 'Type of info request (converters|convert-paths|defaults|extension-table)'),
-    ));
+    ]);
   }
 
   protected function execute(InputInterface $input, OutputInterface $output, $mode = NULL): int {
-    $items = array();
+    $items = [];
 
     switch ($input->getArgument('info_type', 'converters')) {
       case 'converters':
@@ -24,9 +24,9 @@ class InfoCommand extends \Symfony\Component\Console\Command\Command {
         foreach ($fc->getEngineConfigurations() as $configurations) {
           foreach ($configurations->getAllConverters() as $convert_path => $converters) {
             foreach ($converters as $id => $converter) {
-              $item = array(
+              $item = [
                 '#title' => $id,
-              );
+              ];
               $item['Engine'] = preg_replace('@^.*\\\\@', '', $converter['#engine']);
               if (isset($converter['chain']) && $converter['chain']) {
                 $item['Engine'] .= ' ' . $converter['chain'];
@@ -59,16 +59,16 @@ class InfoCommand extends \Symfony\Component\Console\Command\Command {
         $output->writeln("File Converter Default Settings:");
         $fc = FileConverter::factory();
         foreach ($fc->getSettings() as $k => $v) {
-          $items[] = array(
+          $items[] = [
             '#title' => sprintf('% -25s: %s', $k, is_array($v) ? json_encode($v) : $v),
-          );
+          ];
         }
         break;
 
       case 'extension-table':
-        $rows = array();
+        $rows = [];
         $fc = FileConverter::factory();
-        $all_tos = array();
+        $all_tos = [];
         foreach ($fc->getEngineConfigurations() as $configurations) {
           foreach ($configurations->getAllConverters() as $convert_path => $converters) {
             if (preg_match('@^(.*)->(.*)$@', $convert_path, $arr)) {
@@ -76,21 +76,21 @@ class InfoCommand extends \Symfony\Component\Console\Command\Command {
               $tos = explode('|', trim($arr[2], '()'));
             }
             elseif (preg_match('@^(.*)~optimize$@', $convert_path, $arr)) {
-              $froms = $tos = array(
+              $froms = $tos = [
                 $arr[1],
-              );
+              ];
             }
             else {
               continue;
             }
             foreach ($froms as $from) {
               if (!isset($rows[$from])) {
-                $rows[$from] = array();
+                $rows[$from] = [];
               }
               foreach ($tos as $to) {
                 $all_tos[] = $to;
                 if (!isset($rows[$to])) {
-                  $rows[$to] = array();
+                  $rows[$to] = [];
                 }
                 if (!isset($rows[$from][$to])) {
                   $rows[$from][$to] = 0;

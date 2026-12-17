@@ -39,38 +39,38 @@ class FileConverter {
     return $new;
   }
 
-  protected $configurations = array();
-  protected $settings = array(
-    'alias' => array(),
-  );
-  protected $missing_engines = array();
-  protected $previous_engines = array();
+  protected $configurations = [];
+  protected $settings = [
+    'alias' => [],
+  ];
+  protected $missing_engines = [];
+  protected $previous_engines = [];
   protected $conversion_depth = 0;
-  protected $replacements = array(
-    'string' => array(),
-  );
-  protected $logs = array();
+  protected $replacements = [
+    'string' => [],
+  ];
+  protected $logs = [];
   public function __construct() {
     $this->configurations[] = new ConfigurationDefaults($this->settings);
   }
 
   public function &addLog($title, $data) {
-    $this->logs[] = array(
+    $this->logs[] = [
       'title' => $title,
       'data' => $data,
-    );
+    ];
     return $this;
   }
 
   public function convert($type = 'string', $convert_path = 'null->null', $source = '', &$destination = NULL) {
     $conversion_depth = &$this->conversion_depth;
     if ($conversion_depth == 0) {
-      $this->previous_engines = array();
+      $this->previous_engines = [];
     }
     $this->conversion_depth++;
 
     // Track the files to cleanup.
-    $cleanup_files = array();
+    $cleanup_files = [];
     $return = function () use (&$cleanup_files, &$conversion_depth) {
       foreach ($cleanup_files as $file) {
         if (is_file($file)) {
@@ -84,10 +84,10 @@ class FileConverter {
     $convert = 'convert' . $type;
 
     // Normalize the convert_path.
-    $convert_path = strtr(strtolower($convert_path), array(
+    $convert_path = strtr(strtolower($convert_path), [
       ':' => '->',
       'jpeg' => 'jpg',
-    ));
+    ]);
 
     // Handle the configured replacements.
     if ($conversion_depth == 1) {
@@ -95,9 +95,9 @@ class FileConverter {
       foreach ($this->replacements as $mode => $replaces) {
         if (!empty($replaces)) {
           $convert_path_replace = "$ext~$mode";
-          $engines = $this->getEngines($convert_path_replace, array(
+          $engines = $this->getEngines($convert_path_replace, [
             'replacements' => $replaces,
-          ));
+          ]);
           if (!empty($engines)) {
             $engine = &$engines[0];
             if ($type === 'file') {
@@ -135,7 +135,7 @@ class FileConverter {
     }
 
     // Attempt to convert the file.
-    $errors = array();
+    $errors = [];
     foreach ($engines as $engine) {
       try {
         $engine->$convert($source, $destination);
@@ -224,10 +224,10 @@ class FileConverter {
 
   public function getEngines($convert_path, $configuration_overrides = NULL, $confirm_available = TRUE) {
     // Normalize certain file extensions.
-    $normalize = array(
+    $normalize = [
       'htm' => 'html',
       'jpeg' => 'jpg',
-    );
+    ];
     $tmp = explode('->', $convert_path);
     foreach ($tmp as &$k) {
       if (isset($normalize[$k])) {
@@ -239,11 +239,11 @@ class FileConverter {
 
     // Select a converter.
     $force_id = NULL;
-    $engines = array();
+    $engines = [];
     foreach ($this->configurations as $conf) {
       // See whether a configuration matches.
       $converters_all = $conf->getAllConverters();
-      $converters_potential = array();
+      $converters_potential = [];
       foreach ($converters_all as $convert_path_match => $converters_match) {
         $convert_path_match = preg_replace('@^(.*)~optimize$@', '\1->\1', $convert_path_match);
         if ($convert_path_match === $convert_path) {
@@ -268,7 +268,7 @@ class FileConverter {
       foreach ($converters_potential as $conf_id => $configuration) {
         if (is_string($configuration)) {
           if (!isset($force_id)) {
-            $engines = array();
+            $engines = [];
             $force_id = $configuration;
           }
           continue;
@@ -301,12 +301,12 @@ class FileConverter {
 
     if (isset($force_id) && empty($engines)) {
       if (isset($this->missing_engines[$force_id])) {
-        $this->missing_engines = array(
+        $this->missing_engines = [
           $force_id => $this->missing_engines[$force_id]
-        );
+        ];
       }
       else {
-        $this->missing_engines = array();
+        $this->missing_engines = [];
       }
     }
 
@@ -317,7 +317,7 @@ class FileConverter {
       foreach ($this->missing_engines as $engine_id => $engine) {
         echo $engine->getHelp('installation') . "\n";
       }
-      return array();
+      return [];
     }
 
     return $engines;
@@ -336,7 +336,7 @@ class FileConverter {
   }
 
   public function getVersionInfo() {
-    $info = array();
+    $info = [];
     foreach ($this->previous_engines as $engine) {
       $info = array_merge($info, $engine->getVersionInfo());
     }

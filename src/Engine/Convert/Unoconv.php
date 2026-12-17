@@ -17,19 +17,19 @@ class Unoconv extends EngineBase {
   public function getConvertFileShell($source, &$destination) {
     $destination = str_replace('.' . $this->conversion[0], '.'
       . $this->conversion[1], $source);
-    return array(
+    return [
       $this->cmd,
       Shell::arg('format', Shell::SHELL_ARG_BASIC_DBL_NOEQUAL, $this->conversion[1]),
       Shell::arg('outputpath', Shell::SHELL_ARG_BASIC_DBL_NOEQUAL, $this->settings['temp_dir']),
       $source
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'Unoconv',
       'url' => 'http://dag.wiee.rs/home-made/unoconv/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
@@ -41,10 +41,10 @@ class Unoconv extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'unoconv' => 'unknown',
       'python' => 'unknown',
-    );
+    ];
     $v = $this->shell($this->cmd . " --version");
     if (preg_match('@unoconv ([\d\.]+)@', $v, $arr)) {
       $info['unoconv'] = $arr[1];

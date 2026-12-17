@@ -11,11 +11,11 @@ class TestCommand extends \Symfony\Component\Console\Command\Command {
   protected function configure() {
     $this->setName('test');
     $this->setDescription('Run all FileConverter tests');
-    $this->setDefinition(array(
+    $this->setDefinition([
       new InputArgument('path_to_tests', InputArgument::OPTIONAL, 'The path of the test branch'),
       new InputOption('test', NULL, InputOption::VALUE_OPTIONAL, 'Specify a certain test group or specific test (rdf2pdf or rdf2pdf/001)'),
       new InputOption('converter', NULL, InputOption::VALUE_OPTIONAL, 'Specify converters (csv) to test using the key from _test.json (pandoc or pandoc,htmldoc)'),
-    ));
+    ]);
   }
 
   protected function execute(InputInterface $input, OutputInterface $output, $mode = NULL): int {

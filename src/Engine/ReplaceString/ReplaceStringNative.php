@@ -18,7 +18,7 @@ use FileConverter\Engine\EngineBase;
  */
 class ReplaceStringNative extends EngineBase {
   public function convertString($source, &$destination) {
-    $replacements = array();
+    $replacements = [];
     if (isset($this->configuration['replacements'])
       && is_array($this->configuration['replacements'])) {
       $replacements = $this->configuration['replacements'];
@@ -32,7 +32,7 @@ class ReplaceStringNative extends EngineBase {
       case 'rtf~string':
         $basic_escape = function (&$v) {
           // @link http://www.biblioscape.com/rtf15_spec.htm
-          $v = strtr($v, array(
+          $v = strtr($v, [
             '}' => '\}',
             '{' => '\{',
             "\r\n" => '\\par ',
@@ -46,7 +46,7 @@ class ReplaceStringNative extends EngineBase {
             chr(149) => '\\bullet',
             chr(150) => '\\endash',
             chr(151) => '\\emdash',
-          ));
+          ]);
           // Decode three byte unicode characters
           $v = preg_replace_callback("/([\340-\357])([\200-\277])([\200-\277])/", function ($m) {
             return '\u'
@@ -81,16 +81,16 @@ class ReplaceStringNative extends EngineBase {
 
         // Locate the string placement add placeholders for replacing later.
         // Otherwise, each replacement could replace previous replacements.
-        $strtr = array();
+        $strtr = [];
 
         // Chop the file up into smaller chunks for comparisons.
         // Otherwise, the backtrack limit is likely to be hit for larger files.
         $destination = $source;
-        $destination = strtr($destination, array(
+        $destination = strtr($destination, [
           "\n" => '',
           "\r" => '',
           "\0" => '',
-        ));
+        ]);
 
         foreach ($replacements as $search => $replace) {
           $first_char = $search[0];
@@ -151,10 +151,10 @@ class ReplaceStringNative extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'php' => phpversion(),
       'ReplaceStringNative' => '-1',
-    );
+    ];
     $dat = file_get_contents(__FILE__);
     if (preg_match('~@version\s+([0-9\.]+)~s', $dat, $arr)) {
       $info['ReplaceStringNative'] = $arr[1];

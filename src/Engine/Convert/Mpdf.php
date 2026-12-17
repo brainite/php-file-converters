@@ -26,16 +26,16 @@ class Mpdf extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'mPdf',
       'url' => 'http://www.mpdf1.com/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
-        $help['notes'] = array(
+        $help['notes'] = [
           'composer require mpdf/mpdf',
-        );
+        ];
         return $help;
     }
 
@@ -43,9 +43,9 @@ class Mpdf extends EngineBase {
   }
 
   public function getVersionInfo() {
-    return array(
+    return [
       'mpdf' => \Mpdf\Mpdf::VERSION,
-    );
+    ];
   }
 
   public function isAvailable() {

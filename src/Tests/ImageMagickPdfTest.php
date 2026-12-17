@@ -44,7 +44,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
 
     $source = array_search('pdf:/tmp/in.pdf[0]', $words, TRUE);
     $this->assertNotFalse($source, implode(' ', $words));
-    foreach (array('-colorspace', '-define') as $setting) {
+    foreach (['-colorspace', '-define'] as $setting) {
       $at = array_search($setting, $words, TRUE);
       $this->assertNotFalse($at, "$setting is in the command.");
       $this->assertLessThan($source, $at, "$setting is set before the PDF is read.");
@@ -92,7 +92,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
     $this->assertNotFalse($size, 'The output is an image.');
     $this->assertSame(IMAGETYPE_JPEG, $size[2]);
     // A 200 x 300 point page at the default 72 dpi.
-    $this->assertSame(array(200, 300), array($size[0], $size[1]));
+    $this->assertSame([200, 300], [$size[0], $size[1]]);
   }
 
   /**
@@ -140,7 +140,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
       // Expected.
     }
     $this->assertFileDoesNotExist($destination);
-    $this->assertSame(array(), glob($fc->getSetting('temp_dir') . '/file-converter-*.dest.jpg') ?: array(), 'The empty output is removed.');
+    $this->assertSame([], glob($fc->getSetting('temp_dir') . '/file-converter-*.dest.jpg') ?: [], 'The empty output is removed.');
   }
 
   /**
@@ -189,7 +189,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    * Splits a command built of strings and Shell parts into its words.
    */
   protected function words(array $parts) {
-    $words = array();
+    $words = [];
     foreach ($parts as $part) {
       $rendered = $part instanceof Shell ? $part->render() : (string) $part;
       foreach (preg_split('@\s+@', trim($rendered)) as $word) {
@@ -205,10 +205,10 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    * Builds a PDF of plain 200 x 300 point pages, each with one filled box.
    */
   protected static function pdf($pages) {
-    $objects = array(
+    $objects = [
       1 => '<< /Type /Catalog /Pages 2 0 R >>',
-    );
-    $kids = array();
+    ];
+    $kids = [];
     for ($i = 0; $i < $pages; ++$i) {
       $page = 3 + 2 * $i;
       $kids[] = "$page 0 R";
@@ -220,7 +220,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
     ksort($objects);
 
     $pdf = "%PDF-1.4\n";
-    $offsets = array();
+    $offsets = [];
     foreach ($objects as $id => $body) {
       $offsets[$id] = strlen($pdf);
       $pdf .= "$id 0 obj\n$body\nendobj\n";

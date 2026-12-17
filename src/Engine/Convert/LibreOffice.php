@@ -28,7 +28,7 @@ class LibreOffice extends EngineBase {
       // Run a basic conversion to attempt to init the system.
       $tmp = $this->getTempFile('txt');
       file_put_contents($tmp, "Init LibreOffice configs");
-      $this->shell(array(
+      $this->shell([
         Shell::arg('export HOME=' . escapeshellarg($this->settings['temp_dir']) . ';', Shell::SHELL_SAFE),
         $this->cmd,
         '--headless',
@@ -37,7 +37,7 @@ class LibreOffice extends EngineBase {
         '--outdir',
         $this->settings['temp_dir'],
         $tmp
-      ));
+      ]);
       @unlink($tmp);
       @unlink(str_replace('.txt', "." . $this->conversion[1], $tmp));
 
@@ -51,7 +51,7 @@ class LibreOffice extends EngineBase {
     // Build the conversion command.
     $destination = str_replace('.' . $this->conversion[0], '.'
       . $this->conversion[1], $source);
-    return array(
+    return [
       Shell::arg('export HOME=' . escapeshellarg($this->settings['temp_dir']) . ';', Shell::SHELL_SAFE),
       $this->cmd,
       '--headless',
@@ -60,21 +60,21 @@ class LibreOffice extends EngineBase {
       '--outdir',
       $this->settings['temp_dir'],
       $source
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'LibreOffice',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
         $help['apt-get'] = 'libreoffice';
-        $help['notes'] = array(
+        $help['notes'] = [
           "/usr/bin/libreoffice is symlink to /usr/lib/libreoffice/program/soffice",
           "/usr/bin/soffice (competes with other apps) is symlink to /usr/lib/libreoffice/program/soffice",
-        );
+        ];
         return $help;
     }
 
@@ -82,23 +82,23 @@ class LibreOffice extends EngineBase {
   }
 
   public function getInfo() {
-    $info = array(
+    $info = [
       'title' => 'LibreOffice',
       'url' => 'http://www.libreoffice.org/',
-      'profile' => array(
-        'Ubuntu 12.04' => array(
+      'profile' => [
+        'Ubuntu 12.04' => [
           'os' => 'confirmed on Ubuntu 12.04',
           'apt-get' => 'libreoffice',
-          'notes' => array(
+          'notes' => [
             "/usr/bin/libreoffice is symlink to /usr/lib/libreoffice/program/soffice",
             "/usr/bin/soffice (competes with other apps) is symlink to /usr/lib/libreoffice/program/soffice",
-          ),
-        ),
-      ),
-      'version' => array(
+          ],
+        ],
+      ],
+      'version' => [
         'LibreOffice' => NULL,
-      ),
-    );
+      ],
+    ];
 
     if ($this->isAvailable()) {
       $info['version'] = $this->getVersionInfo();
@@ -108,9 +108,9 @@ class LibreOffice extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'LibreOffice' => $this->shell($this->cmd . " --version")
-    );
+    ];
     $info["LibreOffice"] = preg_replace('@LibreOffice *@si', '', $info['LibreOffice']);
     return $info;
   }

@@ -13,8 +13,8 @@ namespace FileConverter\Configuration;
 abstract class ConfigurationBase {
   abstract public function getAllConverters();
 
-  protected $converters = array();
-  protected $settings = array();
+  protected $converters = [];
+  protected $settings = [];
 
   public function __construct(&$settings) {
     $this->settings =& $settings;

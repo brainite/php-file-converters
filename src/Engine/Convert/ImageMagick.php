@@ -19,8 +19,8 @@ class ImageMagick extends EngineBase {
   // (quality). Group 2 options are operators on the image read, written after
   // the source: run as `magick`, ImageMagick 7 refuses an operator such as
   // -resize, -alpha or -flatten before an image has been read.
-  protected $cmd_options = array(
-    array(
+  protected $cmd_options = [
+    [
       'name' => 'density',
       'mode' => Shell::SHELL_ARG_BASIC_SGL,
       // Density is important when converting from PDF or vector
@@ -29,44 +29,44 @@ class ImageMagick extends EngineBase {
       //  Higher density can combine with `-resize 50%` for "supersampling"
       'default' => NULL,
       'group' => 1,
-    ),
-    array(
+    ],
+    [
       'name' => 'resize',
       'mode' => Shell::SHELL_ARG_BASIC_SGL,
       'default' => NULL,
       'group' => 2,
-    ),
-    array(
+    ],
+    [
       'name' => 'colorspace',
       'mode' => Shell::SHELL_ARG_BASIC_SGL,
       'default' => NULL,
       'group' => 1,
-    ),
-    array(
+    ],
+    [
       'name' => 'alpha',
       'mode' => Shell::SHELL_ARG_BASIC_SGL,
       'default' => NULL,
       'group' => 2,
-    ),
-    array(
+    ],
+    [
       'name' => 'quality',
       'mode' => Shell::SHELL_ARG_BASIC_SGL,
       'default' => NULL,
       'group' => 1,
-    ),
-    array(
+    ],
+    [
       'name' => 'flatten',
       'mode' => Shell::SHELL_ARG_BOOL_SGL,
       'default' => NULL,
       'group' => 2,
-    ),
-    array(
+    ],
+    [
       'name' => 'define',
       'mode' => Shell::SHELL_ARG_BASIC_SGL,
       'default' => NULL,
       'group' => 1,
-    ),
-  );
+    ],
+  ];
 
   public function convertFile($source, $destination) {
     if (preg_match('@(?:zip|directory)/(?<ext>.*)$@s', $this->conversion[1], $arr)) {
@@ -74,13 +74,13 @@ class ImageMagick extends EngineBase {
       $ext = $arr['ext'];
       $imageArchive = new Archive($this);
       $imagePath = $imageArchive->getTempDirectory();
-      $output = $this->shell(array(
+      $output = $this->shell([
         $this->cmd,
         Shell::argOptions($this->cmd_options, $this->configuration, 1),
         $this->getSourceArgument($source, FALSE),
         Shell::argOptions($this->cmd_options, $this->configuration, 2),
         "$imagePath/page.$ext",
-      ));
+      ]);
       // An archive of no pages is a failed conversion, not an empty success.
       if (!is_file("$imagePath/page.$ext") && !is_file("$imagePath/page-0.$ext")) {
         throw new \ErrorException($output);
@@ -113,18 +113,18 @@ class ImageMagick extends EngineBase {
   }
 
   public function getConvertFileShell($source, &$destination) {
-    $multipage = array(
+    $multipage = [
       'pdf',
-    );
+    ];
     $first_page = in_array($this->conversion[0], $multipage)
       && !in_array($this->conversion[1], $multipage);
-    return array(
+    return [
       $this->cmd,
       Shell::argOptions($this->cmd_options, $this->configuration, 1),
       $this->getSourceArgument($source, $first_page),
       Shell::argOptions($this->cmd_options, $this->configuration, 2),
       $destination,
-    );
+    ];
   }
 
   /**
@@ -168,10 +168,10 @@ class ImageMagick extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'ImageMagick',
       'url' => 'http://www.imagemagick.org/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';

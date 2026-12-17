@@ -16,7 +16,7 @@ class Docverter extends EngineBase {
   protected $cmd_source_safe = TRUE;
 
   public function getConvertFileShell($source, &$destination) {
-    return array(
+    return [
       $this->cmd,
       Shell::arg('form', Shell::SHELL_ARG_BASIC_DBL_NOEQUAL, 'from='
         . $this->conversion[0]),
@@ -27,14 +27,14 @@ class Docverter extends EngineBase {
       'http://c.docverter.com/convert',
       Shell::arg('>', Shell::SHELL_SAFE),
       $destination,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'Docverter',
       'url' => 'http://www.docverter.com/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
@@ -46,9 +46,9 @@ class Docverter extends EngineBase {
   }
 
   public function getVersionInfo() {
-    return array(
+    return [
       'docverter' => 'REST',
-    );
+    ];
   }
 
 

@@ -56,12 +56,12 @@ class Chain extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    return array(
+    return [
       'title' => 'Chain Engine',
-      'notes' => array(
+      'notes' => [
         "Utilizing the 'Chain' engine is installed, but it requires intermediate engines.",
-      ),
-    );
+      ],
+    ];
   }
 
   public function isAvailable() {

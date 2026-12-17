@@ -13,19 +13,19 @@ use FileConverter\Engine\EngineBase;
 use FileConverter\Util\Shell;
 class MsgConvert extends EngineBase {
   public function getConvertFileShell($source, &$destination) {
-    return array(
+    return [
       $this->cmd,
       '--outfile',
       $destination,
       $source,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'OutlookMsg via msgconv',
       'url' => 'https://www.matijs.net/software/msgconv/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 20.04';
@@ -37,9 +37,9 @@ class MsgConvert extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'msgconvert' => '0',
-    );
+    ];
     return $info;
   }
 

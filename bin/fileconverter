@@ -1,9 +1,9 @@
 #!/usr/bin/env php
 <?php 
 if (!isset($_SERVER['argv'][1]) || !preg_match('@^(?:info|convert|test)$@s', $_SERVER['argv'][1])) {
-  array_splice($_SERVER['argv'], 1, 0, array(
+  array_splice($_SERVER['argv'], 1, 0, [
     'convert',
-  ));
+  ]);
   $_SERVER['argc']++;
 }
 require dirname(__DIR__) . '/autoload.php.dist';

@@ -18,7 +18,7 @@ class NativeMeta extends EngineBase {
    * @todo use Message::fromString($raw) to convert from eml to other formats
    */
   public function convertFile($source, $destination) {
-    $meta = array();
+    $meta = [];
 
     // Extract meta data based on the file type.
     switch ($this->conversion[0]) {
@@ -30,16 +30,16 @@ class NativeMeta extends EngineBase {
         }
 
         // Build the list of files.
-        $files = array();
+        $files = [];
         for ($i = 0; $i < $pptx->numFiles; $i++) {
           $files[] = $pptx->getNameIndex($i);
         }
         $files = Splash::fromArray($files);
 
         // Build the slides.
-        $meta['items'] = array();
+        $meta['items'] = [];
         foreach ($files->regex("@ppt/slides/slide\d+.xml$@") as $file) {
-          $slide = array();
+          $slide = [];
           $number = preg_replace('@^ppt/slides/slide(\d+)\.xml$@s', '\1', $file);
           $slide['number'] = $number;
 
@@ -97,15 +97,15 @@ class NativeMeta extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'Native Meta Data Extractor',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 16.04';
-        $help['notes'] = array(
+        $help['notes'] = [
           'composer update',
-        );
+        ];
         return $help;
     }
 

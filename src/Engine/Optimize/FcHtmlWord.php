@@ -53,10 +53,10 @@ class FcHtmlWord extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'php' => phpversion(),
       'FcHtmlWord' => '-1',
-    );
+    ];
     $dat = file_get_contents(__FILE__);
     if (preg_match('~@version\s+([0-9\.]+)~s', $dat, $arr)) {
       $info['FcHtmlWord'] = $arr[1];
