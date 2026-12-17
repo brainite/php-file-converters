@@ -179,31 +179,67 @@ class ImageMagick extends EngineBase {
   /**
    * {@inheritdoc}
    *
-   * With a 'timeout' in the configuration, in seconds, the command runs under
-   * coreutils `timeout` and is killed 10 seconds after it is asked to stop, so
-   * a file Ghostscript hangs on cannot hold the caller indefinitely. A command
-   * that runs for the whole limit counts as stopped, since shell_exec() gives
-   * no exit status. Where `timeout` is not installed, or on Windows, whose
-   * `timeout` command only waits, the command runs without a limit.
+   * With a 'timeout' in the configuration, in seconds, the engine's own
+   * ImageMagick command runs under coreutils `timeout` and is killed 10
+   * seconds after it is asked to stop, so a file Ghostscript hangs on cannot
+   * hold the caller indefinitely. A command that runs for the whole limit
+   * counts as stopped, since shell_exec() gives no exit status, and any
+   * temporary file ImageMagick had open is left in its temporary directory.
+   * Other commands that come through here, such as shellWhich()'s lookups
+   * and an archive's `cd` and `zip`, run as they are. Where `timeout` is not
+   * installed, or on Windows, whose `timeout` command only waits, the command
+   * runs without a limit.
+   *
+   * @throws \ErrorException
+   *   When 'timeout' is not a number of seconds.
    */
   public function shell($command) {
+    if (!is_array($command) || !isset($this->cmd) || reset($command) !== $this->cmd) {
+      return parent::shell($command);
+    }
+
     $this->timedOut = FALSE;
-    $seconds = $this->configuration['timeout'] ?? NULL;
+    $seconds = $this->getTimeout();
     $timeout = NULL;
-    if (is_array($command) && is_numeric($seconds) && $seconds > 0 && PHP_OS_FAMILY !== 'Windows') {
+    if (isset($seconds) && PHP_OS_FAMILY !== 'Windows') {
       $timeout = $this->shellWhich('timeout');
     }
     if (!isset($timeout)) {
       return parent::shell($command);
     }
 
-    $start = microtime(TRUE);
+    $start = hrtime(TRUE);
     $output = parent::shell(array_merge([$timeout, '-k', '10', (string) $seconds], $command));
-    if (microtime(TRUE) - $start >= $seconds) {
+    if ((hrtime(TRUE) - $start) / 1e9 >= $seconds) {
       $this->timedOut = TRUE;
       $output = trim("ImageMagick did not finish within $seconds seconds and was stopped.\n$output");
     }
     return $output;
+  }
+
+  /**
+   * Returns the configured time limit.
+   *
+   * @return int|float|null
+   *   The limit in seconds, or NULL for none: 'timeout' unset, empty, FALSE
+   *   or 0.
+   *
+   * @throws \ErrorException
+   *   When 'timeout' is not a number of seconds, such as '2m' or -1, so a
+   *   mistyped limit is not silently dropped.
+   */
+  protected function getTimeout() {
+    $seconds = $this->configuration['timeout'] ?? NULL;
+    if (is_string($seconds)) {
+      $seconds = trim($seconds);
+    }
+    if ($seconds === NULL || $seconds === FALSE || $seconds === '') {
+      return NULL;
+    }
+    if (!is_numeric($seconds) || $seconds < 0) {
+      throw new \ErrorException("The ImageMagick 'timeout' setting must be a number of seconds.");
+    }
+    return $seconds == 0 ? NULL : $seconds + 0;
   }
 
   protected function getHelpInstallation($os, $os_version) {

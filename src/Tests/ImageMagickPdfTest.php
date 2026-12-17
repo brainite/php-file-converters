@@ -145,34 +145,26 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
 
   /**
    * A command still running at the time limit is stopped and fails.
+   *
+   * It runs in a process of its own, so no earlier test has looked up
+   * `timeout` for it: the lookup itself is part of what it covers.
+   *
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
    */
   public function testTimeLimitStopsTheConversion() {
-    if (PHP_OS_FAMILY === 'Windows' || trim((string) shell_exec('command -v timeout')) === '') {
-      $this->markTestSkipped('coreutils timeout is not installed.');
-    }
-    // A stand-in for ImageMagick that writes part of its output to its last
-    // argument, then hangs, as a render can on a PDF Ghostscript stalls on.
-    $stub = $this->dir . '/hanging-writer';
-    file_put_contents($stub, "#!/bin/sh\nfor last; do :; done\necho partial > \"\$last\"\nsleep 30\n");
-    chmod($stub, 0755);
+    $this->skipWithoutTimeout();
     $fc = FileConverter::factory(FALSE);
     $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
-    $configuration = $engines[0]->getConfiguration();
-    $this->assertSame(120, $configuration['timeout'], 'The pdf->jpg route has a time limit by default.');
-    $configuration['timeout'] = 1;
-    $configuration['#final'] = TRUE;
-    $fc->setConverter('pdf->jpg', $configuration);
-    $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
-    $cmd = new \ReflectionProperty($engines[0], 'cmd');
-    $cmd->setAccessible(TRUE);
-    $cmd->setValue($engines[0], $stub);
+    $this->assertSame(120, $engines[0]->getConfiguration()['timeout'], 'The pdf->jpg route has a time limit by default.');
+    $engine = $this->hangingEngine($fc, 'pdf->jpg', ['timeout' => 1]);
     $source = $this->dir . '/menu.pdf';
     file_put_contents($source, self::pdf(1));
     $destination = $this->dir . '/menu.jpg';
 
     $start = microtime(TRUE);
     try {
-      $engines[0]->convertFile($source, $destination);
+      $engine->convertFile($source, $destination);
       $this->fail('A conversion that outlived its time limit was accepted.');
     }
     catch (\ErrorException $e) {
@@ -180,6 +172,44 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
     }
     $this->assertLessThan(15, microtime(TRUE) - $start, 'The command was stopped at the limit.');
     $this->assertFileDoesNotExist($destination);
+  }
+
+  /**
+   * A route to an archive of pages is stopped at its limit and writes none.
+   *
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testTimeLimitStopsAPageArchive() {
+    $this->skipWithoutTimeout();
+    $fc = FileConverter::factory(FALSE);
+    $engine = $this->hangingEngine($fc, 'pdf->zip/jpg', ['timeout' => 1]);
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+    $destination = $this->dir . '/menu.zip';
+
+    try {
+      $engine->convertFile($source, $destination);
+      $this->fail('A page archive that outlived its time limit was accepted.');
+    }
+    catch (\ErrorException $e) {
+      $this->assertStringContainsString('did not finish within 1 seconds', $e->getMessage());
+    }
+    $this->assertFileDoesNotExist($destination);
+  }
+
+  /**
+   * A time limit that is not a number of seconds is refused, not dropped.
+   */
+  public function testMistypedTimeLimitIsRefused() {
+    $fc = FileConverter::factory(FALSE);
+    $engine = $this->hangingEngine($fc, 'pdf->jpg', ['timeout' => '2m']);
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+
+    $this->expectException(\ErrorException::class);
+    $this->expectExceptionMessage("'timeout' setting must be a number of seconds");
+    $engine->convertFile($source, $this->dir . '/menu.jpg');
   }
 
   /**
@@ -192,6 +222,36 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
 
     $this->expectException(\ErrorException::class);
     $fc->convertFile($source, $this->dir . '/drawing.zip', 'pdf->zip/jpg');
+  }
+
+  /**
+   * Skips a test where coreutils `timeout` cannot be run.
+   */
+  protected function skipWithoutTimeout() {
+    if (PHP_OS_FAMILY === 'Windows' || trim((string) shell_exec('command -v timeout')) === '') {
+      $this->markTestSkipped('coreutils timeout is not installed.');
+    }
+  }
+
+  /**
+   * Returns an engine whose ImageMagick is a stand-in that hangs.
+   *
+   * The stand-in writes part of its output to its last argument and then
+   * sleeps, as a render can on a PDF Ghostscript stalls on.
+   */
+  protected function hangingEngine(FileConverter $fc, $conversion, array $overrides) {
+    $stub = $this->dir . '/hanging-writer';
+    file_put_contents($stub, "#!/bin/sh\nfor last; do :; done\necho partial > \"\$last\"\nsleep 30\n");
+    chmod($stub, 0755);
+    $engines = $fc->getEngines($conversion, NULL, FALSE);
+    $configuration = $overrides + $engines[0]->getConfiguration();
+    $configuration['#final'] = TRUE;
+    $fc->setConverter($conversion, $configuration);
+    $engines = $fc->getEngines($conversion, NULL, FALSE);
+    $cmd = new \ReflectionProperty($engines[0], 'cmd');
+    $cmd->setAccessible(TRUE);
+    $cmd->setValue($engines[0], $stub);
+    return $engines[0];
   }
 
   /**
