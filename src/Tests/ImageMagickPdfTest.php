@@ -294,9 +294,9 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    * @runInSeparateProcess
    * @preserveGlobalState disabled
    */
-  public function testEarlyKillFailsWithoutBlamingTheLimit($conversion, $destination) {
+  public function testEarlyKillFailsWithoutBlamingTheLimit($conversion, $destination, $status) {
     $fc = FileConverter::factory(FALSE);
-    $this->timeoutStandIn($fc, "shift 3\n\"\$@\"\nexit 137\n");
+    $this->timeoutStandIn($fc, "shift 3\n\"\$@\"\necho 'Ghostscript said this'\nexit $status\n");
     $engine = $this->standInEngine($fc, $conversion, ['timeout' => 60], "echo partial > \"\$last\"\n");
     $source = $this->dir . '/menu.pdf';
     file_put_contents($source, self::pdf(1));
@@ -307,16 +307,18 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
       $this->fail('Partial output of a killed conversion was accepted.');
     }
     catch (\ErrorException $e) {
-      $this->assertStringContainsString('killed by signal 9 before its 60-second limit', $e->getMessage());
+      $this->assertStringContainsString('killed by signal ' . ($status - 128) . ' before its 60-second limit', $e->getMessage());
       $this->assertStringNotContainsString('did not finish within', $e->getMessage());
+      $this->assertStringContainsString('Ghostscript said this', $e->getMessage());
     }
     $this->assertFileDoesNotExist($destination);
   }
 
   public static function getConversionsWithOutput() {
     return [
-      'single image' => ['pdf->jpg', 'menu.jpg'],
-      'page archive' => ['pdf->zip/jpg', 'menu.zip'],
+      'single image, killed' => ['pdf->jpg', 'menu.jpg', 137],
+      'page archive, killed' => ['pdf->zip/jpg', 'menu.zip', 137],
+      'single image, crashed' => ['pdf->jpg', 'menu.jpg', 139],
     ];
   }
 
@@ -328,7 +330,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    */
   public function testKillAfterTheLimitIsTheLimit() {
     $fc = FileConverter::factory(FALSE);
-    $this->timeoutStandIn($fc, "shift 3\n\"\$@\"\nsleep 1.2\nexit 137\n");
+    $this->timeoutStandIn($fc, "shift 3\n\"\$@\"\nsleep 1.2\necho 'Ghostscript said this'\nexit 137\n");
     $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 1], "echo partial > \"\$last\"\n");
     $source = $this->dir . '/menu.pdf';
     file_put_contents($source, self::pdf(1));
@@ -340,6 +342,7 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
     }
     catch (\ErrorException $e) {
       $this->assertStringContainsString('did not finish within 1 seconds', $e->getMessage());
+      $this->assertStringContainsString('Ghostscript said this', $e->getMessage());
     }
     $this->assertFileDoesNotExist($destination);
   }
