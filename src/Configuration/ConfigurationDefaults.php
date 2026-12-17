@@ -15,16 +15,35 @@ class ConfigurationDefaults extends ConfigurationBase {
     return $this->converters;
   }
 
+  /**
+   * Names a Linux distribution and its release from an os-release file.
+   *
+   * @param string $path
+   *   The os-release file to read, normally /etc/os-release.
+   *
+   * @return array
+   *   'operating_system' is the file's ID, capitalized as engines match it
+   *   ('Ubuntu', 'Debian'), and 'operating_system_version' its VERSION_ID.
+   *   Each is empty where the file is missing, cannot be read or parsed, or
+   *   does not name it.
+   */
+  public static function readOsRelease($path) {
+    // Raw mode reads shell-style values that the normal INI grammar rejects,
+    // such as an unquoted parenthesis, and leaves them unconverted. A file
+    // that still cannot be read or parsed yields empty values, not a warning.
+    $release = @parse_ini_file($path, FALSE, INI_SCANNER_RAW) ?: [];
+    $value = function ($key) use ($release) {
+      // Raw mode strips double quotes but keeps single quotes.
+      return preg_replace("@^'(.*)'$@s", '$1', trim((string) ($release[$key] ?? '')));
+    };
+    return [
+      'operating_system' => ucfirst($value('ID')),
+      'operating_system_version' => $value('VERSION_ID'),
+    ];
+  }
+
   public function __construct(&$settings) {
     $settings = array_replace([
-      // Ubuntu 12.04 LTS:
-      //   /tmp
-      //   Linux
-      //   3.2.0-57-virtual
-      // Windows 2008 R2 Standard
-      //   C:\Users\USERNA~1\AppData\Local\Temp\3\
-      //   Windows NT
-      //   6.1
       'temp_dir' => sys_get_temp_dir() . '/fileconverter',
       'operating_system' => php_uname('s'),
       'operating_system_version' => php_uname('r'),
@@ -36,14 +55,8 @@ class ConfigurationDefaults extends ConfigurationBase {
     }
 
     // Attempt to get better OS information.
-    // lsb_release is available on Ubun
     if ($settings['operating_system'] === 'Linux') {
-      $lsb = trim((string) `which lsb_release`);
-      if ($lsb !== '') {
-        $lsb = escapeshellarg($lsb);
-        $settings['operating_system'] = trim((string) `$lsb           -is`);
-        $settings['operating_system_version'] = trim((string) `$lsb           -rs`);
-      }
+      $settings = array_replace($settings, self::readOsRelease('/etc/os-release'));
     }
     elseif ($settings['operating_system'] === 'Windows NT') {
       // Differentiate based on 32/64-bit but NOT based on build number.
