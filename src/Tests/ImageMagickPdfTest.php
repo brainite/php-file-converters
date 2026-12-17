@@ -284,29 +284,64 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
-   * A kill before the limit has passed is an ordinary failure.
+   * A kill before the limit fails the conversion, without blaming the limit.
    *
    * Status 137 also comes from a kill from elsewhere, such as the
-   * out-of-memory killer, which the message must not blame on the limit.
+   * out-of-memory killer. What the command wrote first may be partial, so it
+   * is not accepted, and the message names the signal rather than the limit.
+   *
+   * @dataProvider getConversionsWithOutput
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testEarlyKillFailsWithoutBlamingTheLimit($conversion, $destination) {
+    $fc = FileConverter::factory(FALSE);
+    $this->timeoutStandIn($fc, "shift 3\n\"\$@\"\nexit 137\n");
+    $engine = $this->standInEngine($fc, $conversion, ['timeout' => 60], "echo partial > \"\$last\"\n");
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+    $destination = $this->dir . '/' . $destination;
+
+    try {
+      $engine->convertFile($source, $destination);
+      $this->fail('Partial output of a killed conversion was accepted.');
+    }
+    catch (\ErrorException $e) {
+      $this->assertStringContainsString('killed by signal 9 before its 60-second limit', $e->getMessage());
+      $this->assertStringNotContainsString('did not finish within', $e->getMessage());
+    }
+    $this->assertFileDoesNotExist($destination);
+  }
+
+  public static function getConversionsWithOutput() {
+    return [
+      'single image' => ['pdf->jpg', 'menu.jpg'],
+      'page archive' => ['pdf->zip/jpg', 'menu.zip'],
+    ];
+  }
+
+  /**
+   * A kill after the limit, timeout's own -k, is the limit stopping it.
    *
    * @runInSeparateProcess
    * @preserveGlobalState disabled
    */
-  public function testEarlyKillIsNotBlamedOnTheLimit() {
+  public function testKillAfterTheLimitIsTheLimit() {
     $fc = FileConverter::factory(FALSE);
-    $this->timeoutStandIn($fc, "echo Killed\nexit 137\n");
-    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 60], "exit 0\n");
+    $this->timeoutStandIn($fc, "shift 3\n\"\$@\"\nsleep 1.2\nexit 137\n");
+    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 1], "echo partial > \"\$last\"\n");
     $source = $this->dir . '/menu.pdf';
     file_put_contents($source, self::pdf(1));
+    $destination = $this->dir . '/menu.jpg';
 
     try {
-      $engine->convertFile($source, $this->dir . '/menu.jpg');
-      $this->fail('A killed conversion was accepted.');
+      $engine->convertFile($source, $destination);
+      $this->fail('Partial output of a command killed at its limit was accepted.');
     }
     catch (\ErrorException $e) {
-      $this->assertStringNotContainsString('did not finish within', $e->getMessage());
-      $this->assertStringContainsString('Killed', $e->getMessage());
+      $this->assertStringContainsString('did not finish within 1 seconds', $e->getMessage());
     }
+    $this->assertFileDoesNotExist($destination);
   }
 
   /**

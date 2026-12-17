@@ -69,11 +69,15 @@ class ImageMagick extends EngineBase {
   ];
 
   /**
-   * Whether the last command ran until its time limit stopped it.
+   * Whether the last limited command was stopped by a signal.
+   *
+   * Set when its time limit stopped it, and when it was killed from
+   * elsewhere, such as by the out-of-memory killer; either way, what it
+   * wrote may be partial.
    *
    * @var bool
    */
-  protected $timedOut = FALSE;
+  protected $stopped = FALSE;
 
   /**
    * Prefixes the exit status of `timeout`, printed after a limited command.
@@ -95,9 +99,9 @@ class ImageMagick extends EngineBase {
         Shell::argOptions($this->cmd_options, $this->configuration, 2),
         "$imagePath/page.$ext",
       ]);
-      // An archive of no pages, or of the pages written before the time limit
-      // stopped the command, is a failed conversion, not an empty success.
-      if ($this->timedOut || (!is_file("$imagePath/page.$ext") && !is_file("$imagePath/page-0.$ext"))) {
+      // An archive of no pages, or of the pages written before the command
+      // was stopped, is a failed conversion, not an empty success.
+      if ($this->stopped || (!is_file("$imagePath/page.$ext") && !is_file("$imagePath/page-0.$ext"))) {
         throw new \ErrorException($output);
       }
 
@@ -176,11 +180,11 @@ class ImageMagick extends EngineBase {
    * ImageMagick can exit with an error yet leave an empty file behind, and
    * can exit with an error on a PDF it still renders, so the output alone
    * decides: a destination file with nothing in it is a failure. So is any
-   * output of a command the time limit stopped, which may be partial.
+   * output of a command that was stopped, which may be partial.
    */
   protected function isConverted($path) {
     clearstatcache(TRUE, $path);
-    return !$this->timedOut && is_file($path) && filesize($path) > 0;
+    return !$this->stopped && is_file($path) && filesize($path) > 0;
   }
 
   /**
@@ -206,7 +210,7 @@ class ImageMagick extends EngineBase {
       return parent::shell($command);
     }
 
-    $this->timedOut = FALSE;
+    $this->stopped = FALSE;
     $seconds = $this->getTimeout();
     if (!isset($seconds)) {
       return parent::shell($command);
@@ -230,12 +234,18 @@ class ImageMagick extends EngineBase {
       $status = (int) $match[1][0];
       $output = trim(substr($output, 0, $match[0][1]));
     }
-    // A kill is the limit's only where the limit had passed: a kill from
-    // elsewhere, such as the out-of-memory killer, is an ordinary failure.
+    // 124 is the limit stopping the command, and a status above 128 a
+    // signal. A kill is the limit's where the limit had passed; before it,
+    // the kill came from elsewhere, such as the out-of-memory killer. Either
+    // way the command was stopped, and what it wrote may be partial.
     $elapsed = (hrtime(TRUE) - $start) / 1e9;
-    if ($status === 124 || ($status === 137 && $elapsed >= $seconds)) {
-      $this->timedOut = TRUE;
+    if ($status === 124 || ($status > 128 && $elapsed >= $seconds)) {
+      $this->stopped = TRUE;
       $output = trim("ImageMagick did not finish within $seconds seconds and was stopped.\n$output");
+    }
+    elseif ($status > 128) {
+      $this->stopped = TRUE;
+      $output = trim("ImageMagick was killed by signal " . ($status - 128) . " before its $seconds-second limit.\n$output");
     }
     return $output;
   }
