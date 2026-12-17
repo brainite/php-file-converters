@@ -90,9 +90,16 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
 
   /**
    * A profile left by a killed process is removed once it is a day old.
+   *
+   * So is a template build a killed process left, but never the template.
    */
   public function testStaleProfilesAreRemoved() {
+    $old = time() - 2 * 86400;
     mkdir($this->dir . '/libreoffice-template/user', 0700, TRUE);
+    file_put_contents($this->dir . '/libreoffice-template/user/bakery.txt', 'Sourdough rises overnight.');
+    touch($this->dir . '/libreoffice-template', $old);
+    mkdir($this->dir . '/libreoffice-template-crashed', 0700);
+    touch($this->dir . '/libreoffice-template-crashed', $old);
     mkdir($this->dir . '/libreoffice-profile-stale', 0700);
     touch($this->dir . '/libreoffice-profile-stale', time() - 2 * 86400);
     mkdir($this->dir . '/libreoffice-profile-recent', 0700);
@@ -105,6 +112,29 @@ class LibreOfficeProfileTest extends \PHPUnit\Framework\TestCase {
 
     $this->assertDirectoryDoesNotExist($this->dir . '/libreoffice-profile-stale');
     $this->assertDirectoryExists($this->dir . '/libreoffice-profile-recent', 'A profile that may still be in use is kept.');
+    $this->assertDirectoryDoesNotExist($this->dir . '/libreoffice-template-crashed');
+    // A removed template would be rebuilt, so its own file is what shows it
+    // was kept.
+    $this->assertFileExists($this->dir . '/libreoffice-template/user/bakery.txt', 'The shared template is kept, however old.');
+  }
+
+  /**
+   * A temp_dir reached through a symlink names the profile by its real path.
+   */
+  public function testSymlinkedTempDirIsResolved() {
+    mkdir($this->dir . '/real/libreoffice-template/user', 0700, TRUE);
+    symlink($this->dir . '/real', $this->dir . '/link');
+    $fc = FileConverter::factory(FALSE);
+    $fc->setSetting('temp_dir', $this->dir . '/link');
+    $engine = new LibreOffice($fc, 'txt->pdf', $fc->getSettings(), array());
+    $this->setCommand($engine, '/usr/bin/soffice');
+
+    $destination = NULL;
+    $command = $this->render($engine->getConvertFileShell($this->dir . '/scones.txt', $destination));
+    $engine->removeProfiles();
+
+    $this->assertSame(1, preg_match("@-env:UserInstallation=file://([^' ]+)@", $command, $match), $command);
+    $this->assertStringStartsWith($this->dir . '/real/libreoffice-profile-', rawurldecode($match[1]));
   }
 
   /**
@@ -145,7 +175,10 @@ PHP;
       $runs[$name] = array($process, $log);
     }
 
+    // Every process is waited for, and any still running is stopped, before
+    // the first assertion, so a failure leaves no conversion writing here.
     $deadline = time() + 120;
+    $statuses = array();
     foreach ($runs as $name => $run) {
       // proc_get_status() reports the exit code only on the first call after
       // the process ends, so that call's answer is the one kept.
@@ -154,11 +187,14 @@ PHP;
       }
       if ($info['running']) {
         proc_terminate($run[0], 9);
-        $this->fail("The $name conversion did not finish within two minutes.");
       }
-      $status = $info['exitcode'];
+      $statuses[$name] = $info['running'] ? NULL : $info['exitcode'];
       proc_close($run[0]);
-      $this->assertSame(0, $status, "The $name conversion exited cleanly: " . file_get_contents($run[1]));
+    }
+
+    foreach ($runs as $name => $run) {
+      $this->assertNotNull($statuses[$name], "The $name conversion finished within two minutes.");
+      $this->assertSame(0, $statuses[$name], "The $name conversion exited cleanly: " . file_get_contents($run[1]));
       $pdf = $this->dir . "/$name.pdf";
       $this->assertFileExists($pdf, "The $name conversion wrote its PDF.");
       $this->assertStringStartsWith('%PDF', file_get_contents($pdf));

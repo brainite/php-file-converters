@@ -222,7 +222,12 @@ class LibreOffice extends EngineBase {
       @unlink($dir);
       return;
     }
-    foreach (scandir($dir) as $name) {
+    // Another process may be removing the same stale directory.
+    $names = @scandir($dir);
+    if ($names === FALSE) {
+      return;
+    }
+    foreach ($names as $name) {
       if ($name !== '.' && $name !== '..') {
         $this->removeDirectory($dir . '/' . $name);
       }
@@ -247,6 +252,10 @@ class LibreOffice extends EngineBase {
         continue;
       }
       $dir = $temp_dir . '/' . $name;
+      // A directory another user owns cannot be removed by this one.
+      if (function_exists('posix_geteuid') && @fileowner($dir) !== posix_geteuid()) {
+        continue;
+      }
       if (is_dir($dir) && !is_link($dir) && @filemtime($dir) < $stale) {
         $this->removeDirectory($dir);
       }
