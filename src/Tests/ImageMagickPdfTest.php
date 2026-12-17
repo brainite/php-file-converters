@@ -144,6 +144,45 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
+   * A command still running at the time limit is stopped and fails.
+   */
+  public function testTimeLimitStopsTheConversion() {
+    if (PHP_OS_FAMILY === 'Windows' || trim((string) shell_exec('command -v timeout')) === '') {
+      $this->markTestSkipped('coreutils timeout is not installed.');
+    }
+    // A stand-in for ImageMagick that writes part of its output to its last
+    // argument, then hangs, as a render can on a PDF Ghostscript stalls on.
+    $stub = $this->dir . '/hanging-writer';
+    file_put_contents($stub, "#!/bin/sh\nfor last; do :; done\necho partial > \"\$last\"\nsleep 30\n");
+    chmod($stub, 0755);
+    $fc = FileConverter::factory(FALSE);
+    $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
+    $configuration = $engines[0]->getConfiguration();
+    $this->assertSame(120, $configuration['timeout'], 'The pdf->jpg route has a time limit by default.');
+    $configuration['timeout'] = 1;
+    $configuration['#final'] = TRUE;
+    $fc->setConverter('pdf->jpg', $configuration);
+    $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
+    $cmd = new \ReflectionProperty($engines[0], 'cmd');
+    $cmd->setAccessible(TRUE);
+    $cmd->setValue($engines[0], $stub);
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+    $destination = $this->dir . '/menu.jpg';
+
+    $start = microtime(TRUE);
+    try {
+      $engines[0]->convertFile($source, $destination);
+      $this->fail('A conversion that outlived its time limit was accepted.');
+    }
+    catch (\ErrorException $e) {
+      $this->assertStringContainsString('did not finish within 1 seconds', $e->getMessage());
+    }
+    $this->assertLessThan(15, microtime(TRUE) - $start, 'The command was stopped at the limit.');
+    $this->assertFileDoesNotExist($destination);
+  }
+
+  /**
    * A PDF route to an archive of pages fails when no page was rendered.
    */
   public function testMisnamedFileToPagesIsRefused() {

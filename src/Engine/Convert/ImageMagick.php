@@ -68,6 +68,13 @@ class ImageMagick extends EngineBase {
     ],
   ];
 
+  /**
+   * Whether the last command ran until its time limit stopped it.
+   *
+   * @var bool
+   */
+  protected $timedOut = FALSE;
+
   public function convertFile($source, $destination) {
     if (preg_match('@(?:zip|directory)/(?<ext>.*)$@s', $this->conversion[1], $arr)) {
       // Create a temp directory and convert the images.
@@ -81,8 +88,9 @@ class ImageMagick extends EngineBase {
         Shell::argOptions($this->cmd_options, $this->configuration, 2),
         "$imagePath/page.$ext",
       ]);
-      // An archive of no pages is a failed conversion, not an empty success.
-      if (!is_file("$imagePath/page.$ext") && !is_file("$imagePath/page-0.$ext")) {
+      // An archive of no pages, or of the pages written before the time limit
+      // stopped the command, is a failed conversion, not an empty success.
+      if ($this->timedOut || (!is_file("$imagePath/page.$ext") && !is_file("$imagePath/page-0.$ext"))) {
         throw new \ErrorException($output);
       }
 
@@ -160,11 +168,42 @@ class ImageMagick extends EngineBase {
    *
    * ImageMagick can exit with an error yet leave an empty file behind, and
    * can exit with an error on a PDF it still renders, so the output alone
-   * decides: a destination file with nothing in it is a failure.
+   * decides: a destination file with nothing in it is a failure. So is any
+   * output of a command the time limit stopped, which may be partial.
    */
   protected function isConverted($path) {
     clearstatcache(TRUE, $path);
-    return is_file($path) && filesize($path) > 0;
+    return !$this->timedOut && is_file($path) && filesize($path) > 0;
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * With a 'timeout' in the configuration, in seconds, the command runs under
+   * coreutils `timeout` and is killed 10 seconds after it is asked to stop, so
+   * a file Ghostscript hangs on cannot hold the caller indefinitely. A command
+   * that runs for the whole limit counts as stopped, since shell_exec() gives
+   * no exit status. Where `timeout` is not installed, or on Windows, whose
+   * `timeout` command only waits, the command runs without a limit.
+   */
+  public function shell($command) {
+    $this->timedOut = FALSE;
+    $seconds = $this->configuration['timeout'] ?? NULL;
+    $timeout = NULL;
+    if (is_array($command) && is_numeric($seconds) && $seconds > 0 && PHP_OS_FAMILY !== 'Windows') {
+      $timeout = $this->shellWhich('timeout');
+    }
+    if (!isset($timeout)) {
+      return parent::shell($command);
+    }
+
+    $start = microtime(TRUE);
+    $output = parent::shell(array_merge([$timeout, '-k', '10', (string) $seconds], $command));
+    if (microtime(TRUE) - $start >= $seconds) {
+      $this->timedOut = TRUE;
+      $output = trim("ImageMagick did not finish within $seconds seconds and was stopped.\n$output");
+    }
+    return $output;
   }
 
   protected function getHelpInstallation($os, $os_version) {

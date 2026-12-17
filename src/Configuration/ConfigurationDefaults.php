@@ -157,6 +157,8 @@ class ConfigurationDefaults extends ConfigurationBase {
           "colorspace" => "sRGB",
           "flatten" => 1,
           "define" => 'pdf:use-cropbox=true',
+          // Seconds before a render Ghostscript hangs on is stopped.
+          'timeout' => 120,
         ],
       ],
       'pdf->(zip/jpg|directory/jpg)' => [

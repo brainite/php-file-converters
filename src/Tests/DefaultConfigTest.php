@@ -95,6 +95,7 @@ class DefaultConfigTest extends \PHPUnit\Framework\TestCase {
             "colorspace" => "sRGB",
             "flatten" => 1,
             "define" => 'pdf:use-cropbox=true',
+            'timeout' => 120,
           ],
         ],
       ],
