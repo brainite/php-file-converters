@@ -263,6 +263,51 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
+   * A command that finishes just inside its limit is not counted as stopped.
+   *
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testCommandFinishingInsideTheLimitSucceeds() {
+    $this->skipWithoutTimeout();
+    $fc = FileConverter::factory(FALSE);
+    $engine = $this->standInEngine($fc, 'pdf->jpg', ['timeout' => 1], "sleep 0.9\necho done > \"\$last\"\n");
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(1));
+    $destination = $this->dir . '/menu.jpg';
+
+    $engine->convertFile($source, $destination);
+    $this->assertStringEqualsFile($destination, "done\n");
+  }
+
+  /**
+   * Only a coreutils timeout, GNU or uutils, is used to enforce a limit.
+   *
+   * @dataProvider getTimeoutVersions
+   * @runInSeparateProcess
+   * @preserveGlobalState disabled
+   */
+  public function testOnlyCoreutilsTimeoutIsUsed($version, $used) {
+    $stub = $this->dir . '/timeout';
+    file_put_contents($stub, "#!/bin/sh\necho " . escapeshellarg($version) . "\n");
+    chmod($stub, 0755);
+    $fc = FileConverter::factory(FALSE);
+    $fc->setSetting('alias', ['timeout' => $stub]);
+    $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
+    $method = new \ReflectionMethod($engines[0], 'getCoreutilsTimeout');
+    $method->setAccessible(TRUE);
+    $this->assertSame($used ? realpath($stub) : NULL, $method->invoke($engines[0]));
+  }
+
+  public static function getTimeoutVersions() {
+    return [
+      'GNU' => ['timeout (GNU coreutils) 9.7', TRUE],
+      'uutils' => ['timeout (uutils coreutils) 0.10.0', TRUE],
+      'BusyBox' => ['BusyBox v1.37.0 (2025-01-01 00:00:00 UTC) multi-call binary.', FALSE],
+    ];
+  }
+
+  /**
    * A time limit that is not a number of seconds is refused, not dropped.
    */
   public function testMistypedTimeLimitIsRefused() {
@@ -299,7 +344,12 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    * Skips a test where coreutils `timeout` cannot be run.
    */
   protected function skipWithoutTimeout() {
-    if (PHP_OS_FAMILY === 'Windows' || trim((string) shell_exec('command -v timeout')) === '') {
+    // Ask the engine, so a test skips exactly where the engine runs with no
+    // limit, BusyBox's timeout included.
+    $engines = FileConverter::factory(FALSE)->getEngines('pdf->jpg', NULL, FALSE);
+    $method = new \ReflectionMethod($engines[0], 'getCoreutilsTimeout');
+    $method->setAccessible(TRUE);
+    if (PHP_OS_FAMILY === 'Windows' || $method->invoke($engines[0]) === NULL) {
       $this->markTestSkipped('coreutils timeout is not installed.');
     }
   }
@@ -311,8 +361,17 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
    * sleeps, as a render can on a PDF Ghostscript stalls on.
    */
   protected function hangingEngine(FileConverter $fc, $conversion, array $overrides) {
-    $stub = $this->dir . '/hanging-writer';
-    file_put_contents($stub, "#!/bin/sh\nfor last; do :; done\necho partial > \"\$last\"\nsleep 30\n");
+    return $this->standInEngine($fc, $conversion, $overrides, "echo partial > \"\$last\"\nsleep 30\n");
+  }
+
+  /**
+   * Returns an engine whose ImageMagick is a shell stand-in.
+   *
+   * The stand-in's body runs with $last set to the output path.
+   */
+  protected function standInEngine(FileConverter $fc, $conversion, array $overrides, $body) {
+    $stub = $this->dir . '/stand-in';
+    file_put_contents($stub, "#!/bin/sh\nfor last; do :; done\n" . $body);
     chmod($stub, 0755);
     $engines = $fc->getEngines($conversion, NULL, FALSE);
     $configuration = $overrides + $engines[0]->getConfiguration();

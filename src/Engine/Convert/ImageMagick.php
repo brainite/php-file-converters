@@ -75,6 +75,11 @@ class ImageMagick extends EngineBase {
    */
   protected $timedOut = FALSE;
 
+  /**
+   * Prefixes the exit status of `timeout`, printed after a limited command.
+   */
+  const EXIT_MARKER = '[fileconverter timeout exit status ';
+
   public function convertFile($source, $destination) {
     // Refuse a mistyped limit before any temporary copy of the source exists.
     $this->getTimeout();
@@ -184,15 +189,14 @@ class ImageMagick extends EngineBase {
    * With a 'timeout' in the configuration, in seconds, the engine's own
    * ImageMagick command runs under coreutils `timeout` and is killed 10
    * seconds after it is asked to stop, so a file Ghostscript hangs on cannot
-   * hold the caller indefinitely. A command that runs for the whole limit
-   * counts as stopped, since shell_exec() gives no exit status, and any
-   * temporary file ImageMagick had open is left in its temporary directory.
-   * Other commands that come through here, such as shellWhich()'s lookups
-   * and an archive's `cd` and `zip`, run as they are. Where `timeout` is not
-   * installed, or on Windows, whose `timeout` command only waits, the command
-   * runs without a limit, as it does with any other `timeout`, such as
-   * BusyBox's, which stops only the command it starts and not the Ghostscript
-   * that ImageMagick runs, so it would not free the caller.
+   * hold the caller indefinitely. `timeout`'s exit status, printed after the
+   * command, says whether it stopped the command; a stopped command leaves
+   * any temporary file ImageMagick had open in ImageMagick's temporary
+   * directory. Other commands that come through here, such as shellWhich()'s
+   * lookups and an archive's `cd` and `zip`, run as they are. Without a
+   * coreutils `timeout` (see getCoreutilsTimeout()), or on Windows, whose
+   * `timeout` command only waits, the command runs without a limit, and the
+   * converter's log says so.
    *
    * @throws \ErrorException
    *   When 'timeout' is not a number of seconds.
@@ -204,17 +208,28 @@ class ImageMagick extends EngineBase {
 
     $this->timedOut = FALSE;
     $seconds = $this->getTimeout();
-    $timeout = NULL;
-    if (isset($seconds) && PHP_OS_FAMILY !== 'Windows') {
-      $timeout = $this->getCoreutilsTimeout();
+    if (!isset($seconds)) {
+      return parent::shell($command);
     }
+    $timeout = PHP_OS_FAMILY === 'Windows' ? NULL : $this->getCoreutilsTimeout();
     if (!isset($timeout)) {
+      $this->converter->addLog('ImageMagick', "No coreutils timeout was found, so the command runs without its $seconds-second limit.");
       return parent::shell($command);
     }
 
-    $start = hrtime(TRUE);
-    $output = parent::shell(array_merge([$timeout, '-k', '10', (string) $seconds], $command));
-    if ((hrtime(TRUE) - $start) / 1e9 >= $seconds) {
+    // Capture the command's own output, then print timeout's exit status:
+    // 124 when it stopped the command, 137 when it had to kill it.
+    $output = parent::shell(array_merge(
+      [$timeout, '-k', '10', (string) $seconds],
+      $command,
+      [Shell::arg('2>&1; echo "' . self::EXIT_MARKER . '$?"', Shell::SHELL_SAFE)]
+    ));
+    $status = NULL;
+    if (preg_match('@' . preg_quote(self::EXIT_MARKER, '@') . '(\d+)\s*$@', $output, $match, PREG_OFFSET_CAPTURE)) {
+      $status = (int) $match[1][0];
+      $output = trim(substr($output, 0, $match[0][1]));
+    }
+    if ($status === 124 || $status === 137) {
       $this->timedOut = TRUE;
       $output = trim("ImageMagick did not finish within $seconds seconds and was stopped.\n$output");
     }
@@ -224,12 +239,14 @@ class ImageMagick extends EngineBase {
   /**
    * Returns the path of a coreutils `timeout`, or NULL where there is none.
    *
-   * GNU coreutils `timeout` runs its command in a process group of its own
-   * and signals the whole group, Ghostscript included. The answer for each
-   * path is kept for the process.
+   * GNU's and uutils' coreutils `timeout` run their command in a process
+   * group of their own and signal the whole group, so the Ghostscript that
+   * ImageMagick runs stops with it. BusyBox's signals only the command it
+   * starts, which would leave a hung Ghostscript holding the caller, so it
+   * is not used. The answer for each path is kept for the process.
    *
    * @return string|null
-   *   The path, or NULL where `timeout` is missing or is not GNU coreutils.
+   *   The path, or NULL where `timeout` is missing or is not coreutils.
    */
   protected function getCoreutilsTimeout() {
     static $coreutils = [];
@@ -239,7 +256,7 @@ class ImageMagick extends EngineBase {
     }
     if (!array_key_exists($path, $coreutils)) {
       $version = $this->shell([$path, '--version']);
-      $coreutils[$path] = str_contains($version, 'GNU coreutils');
+      $coreutils[$path] = (bool) preg_match('@\(\S*\s*coreutils\)@', $version);
     }
     return $coreutils[$path] ? $path : NULL;
   }
