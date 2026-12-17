@@ -16,84 +16,84 @@ class WeasyPrint extends EngineBase {
    * @link https://doc.courtbouillon.org/weasyprint/stable/api_reference.html
    * @var array
    */
-  protected $cmd_options = array(
-    array(
+  protected $cmd_options = [
+    [
       'name' => 'quiet',
       'mode' => Shell::SHELL_ARG_BOOL_DBL,
       'default' => TRUE,
-    ),
-    array(
+    ],
+    [
       'name' => 'debug',
       'mode' => Shell::SHELL_ARG_BOOL_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'srgb',
       'mode' => Shell::SHELL_ARG_BOOL_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'optimize-images',
       'mode' => Shell::SHELL_ARG_BOOL_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'timeout',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'media-type',
       'description' => 'Media type to use (defaults to print)',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'base-url',
       'description' => 'Base path',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'attachment',
       'description' => 'Attachment',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'pdf-variant',
       'description' => 'PDF Variant',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'pdf-version',
       'description' => 'PDF Version Number',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'dpi',
       'description' => 'DPI',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'stylesheet',
       'description' => 'CSS File',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-    array(
+    ],
+    [
       'name' => 'encoding',
       'description' => 'Character encoding',
       'mode' => Shell::SHELL_ARG_BASIC_DBL,
-    ),
-  );
+    ],
+  ];
 
   public function getConvertFileShell($source, &$destination) {
-    return array(
+    return [
       $this->cmd,
       Shell::argOptions($this->cmd_options, $this->configuration),
       $source,
       $destination,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'WeasyPrint',
       'url' => 'https://doc.courtbouillon.org/weasyprint/stable/index.html',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
       case 'Debian':
@@ -106,9 +106,9 @@ class WeasyPrint extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'weasyprint' => $this->shell($this->cmd . " --version")
-    );
+    ];
     if (preg_match('@version ([\d\.]+)@', $info['weasyprint'], $arr)) {
       $info['weasyprint'] = $arr[1];
     }

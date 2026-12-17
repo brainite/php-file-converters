@@ -13,18 +13,18 @@ namespace FileConverter\Engine\Convert;
 use FileConverter\Engine\EngineBase;
 class GhostScript extends EngineBase {
   public function getConvertFileShell($source, &$destination) {
-    return array(
+    return [
       'ps2pdf',
       $source,
       $destination,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'GhostScript',
       'url' => 'http://www.ghostscript.com/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
@@ -38,14 +38,14 @@ class GhostScript extends EngineBase {
   public function getVersionInfo() {
     $gsv = $this->shell('gs -v');
     if (preg_match('@Ghostscript ([0-9\.]+)@s', $gsv, $arr)) {
-      return array(
+      return [
         'gs' => $arr[1],
-      );
+      ];
     }
     else {
-      return array(
+      return [
         'gs' => 'UNKNOWN',
-      );
+      ];
     }
   }
 

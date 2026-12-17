@@ -19,26 +19,26 @@ namespace FileConverter\Engine\Convert;
 use FileConverter\Engine\EngineBase;
 class Ted extends EngineBase {
   public function getConvertFileShell($source, &$destination) {
-    return array(
+    return [
       $this->cmd,
       '--printToFile',
       $source,
       $destination,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'Ted',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
-        $help['notes'] = array(
+        $help['notes'] = [
           'Download .deb file from http://www.nllgg.nl/Ted/#How_to_install_Ted',
           'sudo dpkg -i <package-details>.deb',
           'Ex: sudo dpkg -i ted-2.23-amd64.deb',
-        );
+        ];
         return $help;
     }
 
@@ -46,9 +46,9 @@ class Ted extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'ted' => 'unknown',
-    );
+    ];
     $v = $this->shell($this->cmd . " --version");
     if (preg_match('@Ted ([\d\.]+)@', $v, $arr)) {
       $info['ted'] = $arr[1];

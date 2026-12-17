@@ -17,7 +17,7 @@ class FileConverterTests {
 
   protected $root = FALSE;
   protected $filter = '';
-  protected $filter_converters = array();
+  protected $filter_converters = [];
   public function __construct($root = NULL) {
     if (isset($root) && is_dir($root)) {
       $this->root = realpath($root);
@@ -41,10 +41,10 @@ class FileConverterTests {
     $filter = explode('/', $this->filter . '//');
 
     // Configure the thumbnail sizes
-    $thumb_sizes = array(
+    $thumb_sizes = [
       '200x200' => TRUE,
       '50x50' => TRUE,
-    );
+    ];
 
     // Build the os suffix.
     $fc = \FileConverter\FileConverter::factory();
@@ -172,10 +172,10 @@ class FileConverterTests {
               self::_print("THUMB: " . $thumb_size, 6);
               $d_thumb = $s_thumb . "-$thumb_size.jpg";
               if ($thumb_create) {
-                $fc_thumb->setConverter('jpg->jpg', array(
+                $fc_thumb->setConverter('jpg->jpg', [
                   '#engine' => 'Convert\\ImageMagick',
                   'resize' => $thumb_size,
-                ));
+                ]);
                 try {
                   $fc_thumb->convertFile($s_thumb, $d_thumb);
                   $fc_thumb->optimizeFile($d_thumb);
@@ -193,7 +193,7 @@ class FileConverterTests {
     }
 
     // Rebuild the version md5 file.
-    $lines = array();
+    $lines = [];
     foreach ($md5s as $md5 => $info) {
       $lines[] = json_encode($md5) . ":" . json_encode($info);
     }
@@ -202,7 +202,7 @@ class FileConverterTests {
   }
 
   public function setTestConverters($filter) {
-    $this->filter_converters = (trim($filter) === '') ? array() : explode(',', $filter);
+    $this->filter_converters = (trim($filter) === '') ? [] : explode(',', $filter);
     return $this;
   }
 

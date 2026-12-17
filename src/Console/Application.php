@@ -6,11 +6,11 @@ class Application extends \Symfony\Component\Console\Application {
     parent::__construct();
 
     // Identify all of the available console commands.
-    $cmds = array(
+    $cmds = [
       new InfoCommand,
       new ConvertCommand,
       new TestCommand,
-    );
+    ];
 
     // Add the commands to the application.
     foreach ($cmds as &$cmd) {

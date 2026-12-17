@@ -11,7 +11,7 @@ class ConvertCommand extends \Symfony\Component\Console\Command\Command {
   protected function configure() {
     $this->setName('convert');
     $this->setDescription('Convert a file.');
-    $this->setDefinition(array(
+    $this->setDefinition([
       new InputArgument('source', InputArgument::OPTIONAL, 'The path of the file to convert'),
       new InputArgument('destination', InputArgument::OPTIONAL, 'The destination path for the converted file'),
       new InputOption('optimize', NULL, InputOption::VALUE_NONE, 'Optimize the destination file'),
@@ -19,16 +19,16 @@ class ConvertCommand extends \Symfony\Component\Console\Command\Command {
       new InputOption('engines', NULL, InputOption::VALUE_OPTIONAL, 'JSON Object: Force a specific conversion engine'),
       new InputOption('conversion', NULL, InputOption::VALUE_OPTIONAL, 'Force a specific file type conversion (ignore extensions)'),
       new InputOption('replace-string', NULL, InputOption::VALUE_OPTIONAL, 'ON Object: Configure text replacements'),
-    ));
+    ]);
 
     // Build help.
-    $examples = array(
+    $examples = [
       'Simple jpg->png conversion' => 'fileconverter source.jpg destination.png',
       'HTML to PDF using Xhtml2Pdf' => 'fileconverter --engines=\'{"html->pdf":"xhtml2pdf:default"}\' source.html destination.pdf',
       'Force specific conversion engines' => '--engines={"html->pdf":"xhtml2pdf:default"}',
       'Force specific conversion regardless of extensions' => '--conversion=html:pdf',
       'Replace text' => '{"find":"replace","find2":"replace2"}',
-    );
+    ];
     $help = '';
     foreach ($examples as $a => $b) {
       $help .= "$a\n   $b\n";
@@ -57,10 +57,10 @@ class ConvertCommand extends \Symfony\Component\Console\Command\Command {
     $force_conversion = trim((string) $input->getOption('conversion', ''));
     $is_remote = FALSE;
     if (preg_match('@^(.*):(.*)$@', $force_conversion, $arr)) {
-      $force_conversion = array(
+      $force_conversion = [
         $arr[1],
         $arr[2],
-      );
+      ];
     }
     else {
       $force_conversion = NULL;

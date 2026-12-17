@@ -13,30 +13,30 @@ namespace FileConverter\Engine\Convert;
 use FileConverter\Engine\EngineBase;
 use FileConverter\Util\Shell;
 class Catdoc extends EngineBase {
-  protected $cmd_options = array(
-    array(
+  protected $cmd_options = [
+    [
       'name' => 'b',
       'description' => 'Do not stop if file is broken.',
       'mode' => Shell::SHELL_ARG_BOOL_SGL,
       'default' => TRUE,
-    ),
-    array(
+    ],
+    [
       'name' => 'w',
       'description' => 'Disable word wrapping',
       'mode' => Shell::SHELL_ARG_BOOL_SGL,
       'default' => FALSE,
-    ),
-    array(
+    ],
+    [
       'name' => 'x',
       'description' => 'Output unknown unicode characters as \\xNNNN instead of ?.',
       'mode' => Shell::SHELL_ARG_BOOL_SGL,
       'default' => TRUE,
-    ),
-  );
+    ],
+  ];
   protected $cmd_source_safe = TRUE;
 
   public function getConvertFileShell($source, &$destination) {
-    $shell = array(
+    $shell = [
       $this->cmd,
       Shell::argOptions($this->cmd_options, $this->configuration, 1),
       Shell::arg('f', Shell::SHELL_ARG_BASIC_SGL, ($this->conversion[1]
@@ -44,15 +44,15 @@ class Catdoc extends EngineBase {
       $source,
       Shell::arg('>', Shell::SHELL_SAFE),
       $destination,
-    );
+    ];
     return $shell;
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'CatDoc',
       'url' => 'http://www.wagner.pp.ru/~vitus/software/catdoc/',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';
@@ -64,9 +64,9 @@ class Catdoc extends EngineBase {
   }
 
   public function getVersionInfo() {
-    $info = array(
+    $info = [
       'catdoc' => $this->shell($this->cmd . " -V")
-    );
+    ];
     return $info;
   }
 

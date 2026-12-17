@@ -17,7 +17,7 @@ class DefaultConfigTest extends \PHPUnit\Framework\TestCase {
   public function testConfigurationDefaults($convert_path, $expected) {
     $fc = \FileConverter\FileConverter::factory(FALSE);
     $engines = $fc->getEngines($convert_path, NULL, FALSE);
-    $test = array();
+    $test = [];
     foreach ($engines as $engine) {
       $test[get_class($engine)] = $engine->getConfiguration();
     }
@@ -27,48 +27,48 @@ class DefaultConfigTest extends \PHPUnit\Framework\TestCase {
   }
 
   public static function getConfigurationDefaults() {
-    return array(
-      array(
+    return [
+      [
         'pdf->jpg',
-        array(
-          'FileConverter\Engine\Convert\ImageMagick' => array(
+        [
+          'FileConverter\Engine\Convert\ImageMagick' => [
             '#engine' => 'Convert\\ImageMagick',
             "colorspace" => "sRGB",
             "flatten" => 1,
             "define" => 'pdf:use-cropbox=true',
-          ),
-        ),
-      ),
-      array(
+          ],
+        ],
+      ],
+      [
         'rtf->pdf',
-        array(
-          'FileConverter\Engine\Convert\LibreOffice' => array(
+        [
+          'FileConverter\Engine\Convert\LibreOffice' => [
             '#engine' => 'Convert\\LibreOffice',
-          ),
-          'FileConverter\Engine\Convert\Unoconv' => array(
+          ],
+          'FileConverter\Engine\Convert\Unoconv' => [
             '#engine' => 'Convert\\Unoconv',
-          ),
-          'FileConverter\Engine\Convert\AbiWord' => array(
+          ],
+          'FileConverter\Engine\Convert\AbiWord' => [
             '#engine' => 'Convert\\AbiWord',
-          ),
-          'FileConverter\Engine\Chain' => array(
+          ],
+          'FileConverter\Engine\Chain' => [
             '#engine' => 'Chain',
             'chain' => 'rtf->ps->pdf',
-          ),
-        )
-      ),
-      array(
+          ],
+        ]
+      ],
+      [
         'docx->html',
-        array(
-          'FileConverter\Engine\Convert\Pandoc' => array(
+        [
+          'FileConverter\Engine\Convert\Pandoc' => [
             '#engine' => 'Convert\\Pandoc',
             'from' => 'docx',
             'to' => 'html5',
             'shift-heading-level-by' => 1,
-          ),
-        ),
-      ),
-    );
+          ],
+        ],
+      ],
+    ];
   }
 
 }

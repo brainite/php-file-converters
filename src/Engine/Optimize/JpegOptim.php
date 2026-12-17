@@ -13,33 +13,33 @@ namespace FileConverter\Engine\Optimize;
 use FileConverter\Engine\EngineBase;
 use FileConverter\Util\Shell;
 class JpegOptim extends EngineBase {
-  protected $cmd_options = array(
-    array(
+  protected $cmd_options = [
+    [
       'name' => 'quiet',
       'mode' => Shell::SHELL_ARG_BOOL_DBL,
       'default' => FALSE,
-    ),
-    array(
+    ],
+    [
       'name' => 'strip-all',
       'mode' => Shell::SHELL_ARG_BOOL_DBL,
       'default' => FALSE,
-    ),
-  );
+    ],
+  ];
 
   public function getConvertFileShell($source, &$destination) {
     $destination = $source;
-    return array(
+    return [
       $this->cmd,
       Shell::argOptions($this->cmd_options, $this->configuration, NULL),
       $source,
-    );
+    ];
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    $help = array(
+    $help = [
       'title' => 'JpegOptim',
       'url' => 'http://freecode.com/projects/jpegoptim',
-    );
+    ];
     switch ($os) {
       case 'Ubuntu':
         $help['os'] = 'confirmed on Ubuntu 12.04';

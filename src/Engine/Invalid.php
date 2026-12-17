@@ -16,9 +16,9 @@ class Invalid extends EngineBase {
   }
 
   protected function getHelpInstallation($os, $os_version) {
-    return array(
+    return [
       'title' => "Invalid engine configuration provided.",
-    );
+    ];
   }
 
   public function isAvailable() {
