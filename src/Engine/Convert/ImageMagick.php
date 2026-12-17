@@ -76,6 +76,8 @@ class ImageMagick extends EngineBase {
   protected $timedOut = FALSE;
 
   public function convertFile($source, $destination) {
+    // Refuse a mistyped limit before any temporary copy of the source exists.
+    $this->getTimeout();
     if (preg_match('@(?:zip|directory)/(?<ext>.*)$@s', $this->conversion[1], $arr)) {
       // Create a temp directory and convert the images.
       $ext = $arr['ext'];
@@ -188,7 +190,9 @@ class ImageMagick extends EngineBase {
    * Other commands that come through here, such as shellWhich()'s lookups
    * and an archive's `cd` and `zip`, run as they are. Where `timeout` is not
    * installed, or on Windows, whose `timeout` command only waits, the command
-   * runs without a limit.
+   * runs without a limit, as it does with any other `timeout`, such as
+   * BusyBox's, which stops only the command it starts and not the Ghostscript
+   * that ImageMagick runs, so it would not free the caller.
    *
    * @throws \ErrorException
    *   When 'timeout' is not a number of seconds.
@@ -202,7 +206,7 @@ class ImageMagick extends EngineBase {
     $seconds = $this->getTimeout();
     $timeout = NULL;
     if (isset($seconds) && PHP_OS_FAMILY !== 'Windows') {
-      $timeout = $this->shellWhich('timeout');
+      $timeout = $this->getCoreutilsTimeout();
     }
     if (!isset($timeout)) {
       return parent::shell($command);
@@ -215,6 +219,29 @@ class ImageMagick extends EngineBase {
       $output = trim("ImageMagick did not finish within $seconds seconds and was stopped.\n$output");
     }
     return $output;
+  }
+
+  /**
+   * Returns the path of a coreutils `timeout`, or NULL where there is none.
+   *
+   * GNU coreutils `timeout` runs its command in a process group of its own
+   * and signals the whole group, Ghostscript included. The answer for each
+   * path is kept for the process.
+   *
+   * @return string|null
+   *   The path, or NULL where `timeout` is missing or is not GNU coreutils.
+   */
+  protected function getCoreutilsTimeout() {
+    static $coreutils = [];
+    $path = $this->shellWhich('timeout');
+    if (!isset($path)) {
+      return NULL;
+    }
+    if (!array_key_exists($path, $coreutils)) {
+      $version = $this->shell([$path, '--version']);
+      $coreutils[$path] = str_contains($version, 'GNU coreutils');
+    }
+    return $coreutils[$path] ? $path : NULL;
   }
 
   /**

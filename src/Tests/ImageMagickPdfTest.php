@@ -199,6 +199,70 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
   }
 
   /**
+   * A page archive converts under a limit and holds the rendered pages.
+   *
+   * The archive's own `cd` and `zip` run outside the limit, so the archive
+   * holds the pages and not the working directory.
+   */
+  public function testPageArchiveConvertsUnderALimit() {
+    $fc = $this->converterOrSkip();
+    $this->skipWithoutTimeout();
+    $engines = $fc->getEngines('pdf->zip/jpg', NULL, FALSE);
+    $configuration = ['timeout' => 60, '#final' => TRUE] + $engines[0]->getConfiguration();
+    $fc->setConverter('pdf->zip/jpg', $configuration);
+    $source = $this->dir . '/menu.pdf';
+    file_put_contents($source, self::pdf(2));
+    $destination = $this->dir . '/menu.zip';
+    $cwd = getcwd();
+    chdir($this->dir);
+    file_put_contents($this->dir . '/unrelated.txt', 'not a page');
+    try {
+      $fc->convertFile($source, $destination, 'pdf->zip/jpg');
+    }
+    finally {
+      chdir($cwd);
+    }
+
+    $zip = new \ZipArchive();
+    $this->assertTrue($zip->open($destination) === TRUE, 'The archive opens.');
+    $names = [];
+    for ($i = 0; $i < $zip->numFiles; ++$i) {
+      $names[] = $zip->getNameIndex($i);
+    }
+    $zip->close();
+    sort($names);
+    $this->assertSame(['page1.jpg', 'page2.jpg'], $names);
+  }
+
+  /**
+   * Values that mean no limit give none, and numbers keep their value.
+   *
+   * @dataProvider getTimeLimits
+   */
+  public function testTimeLimitValues($value, $expected) {
+    $fc = FileConverter::factory(FALSE);
+    $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
+    $fc->setConverter('pdf->jpg', ['timeout' => $value, '#final' => TRUE] + $engines[0]->getConfiguration());
+    $engines = $fc->getEngines('pdf->jpg', NULL, FALSE);
+    $method = new \ReflectionMethod($engines[0], 'getTimeout');
+    $method->setAccessible(TRUE);
+    $this->assertSame($expected, $method->invoke($engines[0]));
+  }
+
+  public static function getTimeLimits() {
+    return [
+      'null' => [NULL, NULL],
+      'false' => [FALSE, NULL],
+      'empty' => ['', NULL],
+      'zero' => [0, NULL],
+      'zero string' => ['0', NULL],
+      'integer' => [120, 120],
+      'numeric string' => [' 90 ', 90],
+      'fraction' => ['1.5', 1.5],
+    ];
+  }
+
+  /**
    * A time limit that is not a number of seconds is refused, not dropped.
    */
   public function testMistypedTimeLimitIsRefused() {
@@ -207,9 +271,16 @@ class ImageMagickPdfTest extends \PHPUnit\Framework\TestCase {
     $source = $this->dir . '/menu.pdf';
     file_put_contents($source, self::pdf(1));
 
-    $this->expectException(\ErrorException::class);
-    $this->expectExceptionMessage("'timeout' setting must be a number of seconds");
-    $engine->convertFile($source, $this->dir . '/menu.jpg');
+    $before = glob($fc->getSetting('temp_dir') . '/file-converter-*') ?: [];
+    try {
+      $engine->convertFile($source, $this->dir . '/menu.jpg');
+      $this->fail('A mistyped time limit was accepted.');
+    }
+    catch (\ErrorException $e) {
+      $this->assertStringContainsString("'timeout' setting must be a number of seconds", $e->getMessage());
+    }
+    $after = glob($fc->getSetting('temp_dir') . '/file-converter-*') ?: [];
+    $this->assertSame($before, $after, 'No temporary copy of the source is left behind.');
   }
 
   /**
